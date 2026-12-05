@@ -1,0 +1,37 @@
+﻿Etapa 03 | 05/12/2026 | Cálculo matemático local (Model=3)
+Clear 5.0.0.6308 | WDO_Diagnostico | Result: 0 errors, 0 warnings, 2762 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6308 | OrderFlowTestes | Result: 0 errors, 0 warnings, 977 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6316 | WDO_Diagnostico | Result: 0 errors, 0 warnings, 3096 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6316 | OrderFlowTestes | Result: 0 errors, 0 warnings, 1019 ms elapsed, cpu='X64 Regular'
+CS	0	09:09:32.560	ExecutarCasos	OF03 01 OK | três registros idênticos
+CS	0	09:09:32.560	ExecutarCasos	OF03 02 OK | quarto registro idêntico
+CS	0	09:09:32.560	ExecutarCasos	OF03 03 OK | página repetida
+CS	0	09:09:32.560	ExecutarCasos	OF03 04 OK | nova ocorrência no último timestamp
+CS	0	09:09:32.560	ExecutarCasos	OF03 05 OK | classificação nativa e identidade de volume
+CS	0	09:09:32.560	ExecutarCasos	OF03 06 OK | cotação com Last e volume carregados
+CS	0	09:09:32.560	ExecutarCasos	OF03 07 OK | totais informados do WDO
+CS	0	09:09:32.560	ExecutarCasos	OF03 08 OK | totais informados do DOL
+CS	0	09:09:32.560	ExecutarCasos	OF03 09 OK | 4407 com retorno positivo, subdivisão e quatro janelas
+CS	0	09:09:32.560	ExecutarCasos	OF03 10 OK | resposta parcial e recuperação
+CS	0	09:09:32.560	ExecutarCasos	OF03 11 OK | alteração retroativa e segmentação
+CS	0	09:09:32.560	ExecutarCasos	OF03 12 OK | spread e grade
+CS	0	09:09:32.560	ExecutarCasos	OF03 13 OK | isolamento por símbolo
+CS	0	09:09:32.560	ExecutarCasos	OF03 14 OK | paginação e consumidor atrasado
+CS	0	09:09:32.560	ExecutarCasos	OF03 15 OK | retomada após desconexão
+CS	0	09:09:32.560	ExecutarCasos	OF03 16 OK | fronteira histórica com nova ocorrência idêntica
+CS	0	09:09:32.560	ExecutarCasos	OF03 17 OK | intervalo legitimamente vazio
+CS	0	09:09:32.560	ExecutarCasos	OF03 18 OK | equivalência depende de unidade identificada
+CS	0	09:09:32.560	ExecutarCasos	OF03 19 OK | mais registros em 1 ms que a memória
+CS	0	09:09:32.560	ExecutarCasos	OF03 20 OK | reset sem republicação na mesma borda
+CS	0	09:09:32.560	ExecutarCasos	OF03 21 OK | fallback, Last isolado e preço fora da grade
+CS	0	09:09:32.560	ExecutarCasos	OF03 22 OK | reordenação transitória recuperada
+CS	0	09:09:32.560	ExecutarCasos	OF03 23 OK | entregas separadas por segmento
+CS	0	09:09:32.560	ExecutarCasos	OF03 24 OK | desaparecimento de evidência provisória
+CS	0	09:09:32.560	ExecutarCasos	OF03 25 OK | borda cheia com sufixo legítimo
+CS	0	09:09:32.560	ExecutarCasos	OF03 26 OK | retorno negativo preserva cursor
+CS	0	09:09:32.560	ExecutarCasos	OF03 27 OK | histórico denso em 1 ms conserva a faixa pendente
+CS	0	09:09:32.560	ExecutarCasos	OF03 28 OK | histórico vazio após evidência positiva permanece parcial
+CS	0	09:09:32.560	ExecutarCasos	OF03 RESULTADO 28/28
+SHA256 OrderFlow.mqh 22A0429E9E70A08EFD9CCAAFEF94E3C5E8312036F5DF8D83571DC0C3334B2385
+SHA256 WDO_Diagnostico.mq5 FCBCFDC27A632DCA4A897EED9C34B8482FB7D3158AB35028D4D2F99792C9FADB
+SHA256 tests\OrderFlowTestes.mq5 EFC599021C7CD7D7F36F5A3A9B7A780C9E512814E571266973F218A676FDD37E
