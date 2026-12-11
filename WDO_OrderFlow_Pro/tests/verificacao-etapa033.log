@@ -1,0 +1,128 @@
+Etapa 03.3 | 09/12/2026 | MT5 Clear 6380, cálculo matemático local (Model=3), fonte sintética em memória
+O adaptador em memória verificou a quebra dos textos de estabilização e histórico por pixels e comprimento do rótulo.
+Clear 5.0.0.6380 | WDO_Diagnostico | Result: 0 errors, 0 warnings, 4051 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6380 | WDO_Historico_Repetido | Result: 0 errors, 0 warnings, 744 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6380 | tests\OrderFlowTestes | Result: 0 errors, 0 warnings, 2255 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | WDO_Diagnostico | Result: 0 errors, 0 warnings, 3623 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | WDO_Historico_Repetido | Result: 0 errors, 0 warnings, 814 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\OrderFlowTestes | Result: 0 errors, 0 warnings, 2471 ms elapsed, cpu='X64 Regular'
+Comparação com a versão 1.05 | estrutura Historico até o fim de OrderFlow.mqh e rotinas do book de InserirNivel até DadosAntigos idênticas.
+JO	0	13:23:58.289	Core 01	OF03 01 OK | três registros idênticos
+HN	0	13:23:58.289	Core 01	OF03 02 OK | quarto registro idêntico
+RE	0	13:23:58.289	Core 01	OF03 03 OK | página repetida
+QO	0	13:23:58.289	Core 01	OF03 04 OK | nova ocorrência no último timestamp
+OL	0	13:23:58.289	Core 01	OF03 05 OK | classificação nativa e identidade de volume
+PJ	0	13:23:58.289	Core 01	OF03 06 OK | cotação com Last e volume carregados
+CM	0	13:23:58.289	Core 01	OF03 07 OK | totais informados do WDO
+ME	0	13:23:58.289	Core 01	OF03 08 OK | totais informados do DOL
+FJ	0	13:23:58.289	Core 01	OF03 09 OK | 4407 com retorno positivo, subdivisão e quatro janelas
+FS	0	13:23:58.289	Core 01	OF03 10 OK | resposta parcial e recuperação
+DK	0	13:23:58.289	Core 01	OF03 11 OK | alteração retroativa e segmentação
+GL	0	13:23:58.289	Core 01	OF03 12 OK | spread e grade
+JL	0	13:23:58.289	Core 01	OF03 13 OK | isolamento por símbolo
+RN	0	13:23:58.289	Core 01	OF03 14 OK | paginação e consumidor atrasado
+FE	0	13:23:58.289	Core 01	OF03 15 OK | retomada após desconexão
+KI	0	13:23:58.289	Core 01	OF03 16 OK | fronteira histórica com nova ocorrência idêntica
+MF	0	13:23:58.289	Core 01	OF03 17 OK | intervalo legitimamente vazio
+KH	0	13:23:58.289	Core 01	OF03 18 OK | equivalência depende de unidade identificada
+PF	0	13:23:58.289	Core 01	OF03 19 OK | mais registros em 1 ms que a memória
+GG	0	13:23:58.289	Core 01	OF03 20 OK | reset sem republicação na mesma borda
+KI	0	13:23:58.289	Core 01	OF03 21 OK | fallback, Last isolado e preço fora da grade
+NP	0	13:23:58.289	Core 01	OF03 22 OK | reordenação transitória recuperada
+PE	0	13:23:58.289	Core 01	OF03 23 OK | entregas separadas por segmento
+QN	0	13:23:58.289	Core 01	OF03 24 OK | desaparecimento de evidência provisória
+ML	0	13:23:58.289	Core 01	OF03 25 OK | borda cheia com sufixo legítimo
+QN	0	13:23:58.289	Core 01	OF03 26 OK | retorno negativo preserva cursor
+DR	0	13:23:58.289	Core 01	OF03 27 OK | histórico denso em 1 ms conserva a faixa pendente
+MP	0	13:23:58.289	Core 01	OF03 28 OK | histórico vazio após evidência positiva permanece parcial
+OS	0	13:23:58.289	Core 01	OF03 RESULTADO 28/28
+QK	0	13:23:58.289	Core 01	OF03 29 OK | permutação de três negócios no mesmo milissegundo
+CS	0	13:23:58.289	Core 01	OF03 30 OK | reordenação conserva multiplicidade de negócios idênticos
+QD	0	13:23:58.289	Core 01	OF03 31 OK | reordenação com duplicata nova na borda e negócio no ms seguinte
+RI	0	13:23:58.289	Core 01	OF03 32 OK | fronteira inicial reordenada preserva histórico e excedente ao vivo
+ME	0	13:23:58.289	Core 01	OF03 33 OK | alteração apenas de Bid/Ask
+LD	0	13:23:58.289	Core 01	OF03 34 OK | flags de cotação e representação do mesmo preço na grade
+HH	0	13:23:58.289	Core 01	OF03 35 OK | revisão transitória de preço
+JG	0	13:23:58.289	Core 01	OF03 36 OK | revisão transitória de volume
+RF	0	13:23:58.289	Core 01	OF03 37 OK | revisão transitória de agressão
+QG	0	13:23:58.289	Core 01	OF03 38 OK | revisão econômica persistente conserva os limites e a contagem observada
+FH	0	13:23:58.289	Core 01	OF03 39 OK | novo segmento conserva totais e publica o sufixo uma vez
+CH	0	13:23:58.289	Core 01	OF03 40 OK | retorno curto sem erro recuperado com reordenação e avanço
+EM	0	13:23:58.289	Core 01	OF03 41 OK | evidência provisória positiva aceita permutação com sufixo
+LL	0	13:23:58.289	Core 01	OF03 42 OK | retorno provisório conflitante cede à borda já publicada
+IL	0	13:23:58.289	Core 01	OF03 43 OK | RESET limpa diagnóstico e preserva apenas excedente da nova borda
+RS	0	13:23:58.289	Core 01	OF03 44 OK | durações monotônicas por estado e segmento
+ON	0	13:23:58.289	Core 01	OF03 45 OK | RESET de durações começa no estado atual e exclui tempo prévio
+EP	0	13:23:58.289	Core 01	OF03 46 OK | inserção tardia em milissegundo fechado exige confirmação
+GI	0	13:23:58.289	Core 01	OF03 47 OK | inversão entre milissegundos permanece divergência temporal
+CL	0	13:23:58.289	Core 01	OF03 48 OK | retentativas temporizadas preservam totais até a terceira leitura
+PE	0	13:23:58.289	Core 01	OF03 49 OK | grupo denso permutado conserva todas as ocorrências e um excedente
+HL	0	13:23:58.289	Core 01	OF03.1 RESULTADO 49/49
+EH	0	13:23:58.289	Core 01	OF03 50 OK | destino estático e insuficiência de transporte
+FS	0	13:23:58.289	Core 01	OF03 51 OK | array histórico dinâmico com limite nativo e recorte inclusivo
+HJ	0	13:23:58.289	Core 01	OF03 52 OK | subdivisão progride por fronteira da sentinela
+EF	0	13:23:58.289	Core 01	OF03 53 OK | 4407 vazio em faixas repetidas termina sem cascata
+GR	0	13:23:58.289	Core 01	OF03 54 OK | um milissegundo saturado isola sua lacuna e preserva o próximo
+OD	0	13:23:58.289	Core 01	OF03 55 OK | limite de três tentativas é próprio de cada faixa
+GL	0	13:23:58.289	Core 01	OF03 56 OK | retorno positivo com 4407 fica provisório até confirmação
+FH	0	13:23:58.289	Core 01	OF03 57 OK | ocorrências idênticas preservadas nos dois lados da fronteira
+DR	0	13:23:58.289	Core 01	OF03 58 OK | consulta histórica preserva cursor, consultas e segmento ao vivo
+CJ	0	13:23:58.289	Core 01	OF03 59 OK | acumulados persistem após histórico e aceitam só o excedente novo
+JO	0	13:23:58.289	Core 01	OF03 60 OK | inclusão tardia expõe a faixa pendente e preserva o total
+FM	0	13:23:58.289	Core 01	OF03 61 OK | desaparecimento do excedente recupera o episódio
+HE	0	13:23:58.289	Core 01	OF03 62 OK | metadados alterados preservam o segmento
+QE	0	13:23:58.289	Core 01	OF03 63 OK | alteração econômica persistente distingue ausente e adicional
+EL	0	13:23:58.289	Core 01	OF03 64 OK | transição informa início de mercado e detecção monotônica
+DF	0	13:23:58.289	Core 01	OF03 65 OK | janelas posteriores aquecem sem atravessar a lacuna
+NP	0	13:23:58.289	Core 01	OF03 66 OK | consultas idênticas a intervalo fechado comparam multiplicidade e metadados
+IK	0	13:23:58.289	Core 01	OF03 67 OK | teto de consultas preserva a faixa que ficou sem verificação
+PS	0	13:23:58.289	Core 01	OF03 68 OK | teto de duração interrompe a avaliação sem nova consulta
+RH	0	13:23:58.289	Core 01	OF03 69 OK | intervalo inválido termina sem chamar a fonte
+MO	0	13:23:58.289	Core 01	OF03 70 OK | histórico recupera testemunha reordenada por multiplicidade
+HF	0	13:23:58.289	Core 01	OF03 71 OK | página maior recupera grupo denso em um único milissegundo
+QJ	0	13:23:58.289	Core 01	OF03 72 OK | média, pico e tetos dos percentis usam a mesma amostra
+QO	0	13:23:58.289	Core 01	OF03.2 RESULTADO 72/72
+DR	0	13:23:58.289	Core 01	OF03 73 OK | inclusão idêntica antes da estabilização entra só no saldo provisório
+HR	0	13:23:58.289	Core 01	OF03 74 OK | reconsulta provisória preserva a multiplicidade sem repetir a inclusão
+HM	0	13:23:58.289	Core 01	OF03 75 OK | múltiplas inclusões no mesmo timestamp preservam a primeira observação
+CS	0	13:23:58.289	Core 01	OF03 76 OK | timer libera sem novos negócios e conserva agressão e IDs na ordem
+KF	0	13:23:58.289	Core 01	OF03 77 OK | observações anteriores recebem o momento real da publicação enquanto retidas
+DI	0	13:23:58.289	Core 01	OF03 78 OK | inclusão após publicação na borda expõe evidência sem republicar nem alterar volume
+HQ	0	13:23:58.289	Core 01	OF03 79 OK | três releituras pós-publicação abrem um segmento com um único excedente medido
+MP	0	13:23:58.289	Core 01	OF03 80 OK | timestamp novo dentro de faixa provisória aquece antes de liberar o sufixo
+CH	0	13:23:58.289	Core 01	OF03 81 OK | timestamp inserido em recorte antes vazio libera sem duplicar o prefixo
+MO	0	13:23:58.289	Core 01	OF03 82 OK | timeout ao vencer a janela impede publicar negócios provisórios
+CD	0	13:23:58.289	Core 01	OF03 83 OK | consulta íntegra após timeout libera os negócios uma vez
+EI	0	13:23:58.289	Core 01	OF03 84 OK | primeira observação retida em retorno parcial mede o atraso sem acelerar a cobertura
+OG	0	13:23:58.289	Core 01	OF03 85 OK | substituição econômica dos provisórios invalida a faixa inteira após três consultas
+LG	0	13:23:58.289	Core 01	OF03 86 OK | uma ocorrência extra não mascara desaparecimento posterior com retorno sem erro
+HR	0	13:23:58.289	Core 01	OF03 87 OK | reconexão exige consulta sincronizada e conserva o segmento quando a leitura coincide
+QN	0	13:23:58.289	Core 01	OF03 88 OK | o fechamento da sessão permite a validação final da fila
+OQ	0	13:23:58.289	Core 01	OF03 89 OK | uma nova divergência na mesma faixa retida não duplica a evidência do excedente
+GH	0	13:23:58.289	Core 01	OF03 90 OK | ausência na faixa publicada tem precedência sobre excedente em timestamp anterior
+FE	0	13:23:58.289	Core 01	OF03 91 OK | sobrescrita conserva acumuladores, IDs, volume e reconciliação independente
+MD	0	13:23:58.289	Core 01	OF03 92 OK | consumidor atrasado avança a partir do primeiro ID retido e sinaliza perda uma vez
+PS	0	13:23:58.289	Core 01	OF03 93 OK | a janela retida continua elegível e a que cruza sobrescrita fica indisponível
+OJ	0	13:23:58.289	Core 01	OF03 94 OK | seis durações se tornam elegíveis depois do aquecimento do novo segmento
+GL	0	13:23:58.289	Core 01	OF03 95 OK | grupo provisório saturado nunca é publicado parcialmente
+DD	0	13:23:58.289	Core 01	OF03 96 OK | distribuição pondera multiplicidade, informa percentis e usa média e máximo exatos
+PN	0	13:23:58.289	Core 01	OF03 97 OK | recortes históricos adjacentes descartam cauda nativa repetida e o limite exclusivo
+KO	0	13:23:58.289	Core 01	OF03 98 OK | configuração de 0 ms libera no prazo após reconsulta
+KS	0	13:23:58.289	Core 01	OF03 99 OK | configuração de 250 ms libera no prazo após reconsulta
+HD	0	13:23:58.289	Core 01	OF03 100 OK | configuração de 500 ms libera no prazo após reconsulta
+CK	0	13:23:58.289	Core 01	OF03 101 OK | configuração de 1000 ms libera no prazo após reconsulta
+QO	0	13:23:58.289	Core 01	OF03 102 OK | configuração de 2000 ms libera no prazo após reconsulta
+DF	0	13:23:58.289	Core 01	OF03.3 RESULTADO 102/102
+MR	0	13:23:58.289	Core 01	OF03.3 PAINEL | 168 px | 16 pt | 76 linhas | OK
+EK	0	13:23:58.289	Core 01	OF03.3 PAINEL | 308 px | 10 pt | 23 linhas | OK
+PS	0	13:23:58.289	Core 01	OF03.3 PAINEL | 680 px | 8 pt | 15 linhas | OK
+NF	0	13:23:58.289	Core 01	OF03.3 PAINEL | 1500 px | 8 pt | 15 linhas | OK
+EN	0	13:23:58.289	Core 01	OnTester result 102
+MI	0	13:23:58.289	Core 01	0 : mathematical test passed in 0:00:00.030
+SHA256 OrderFlow.mqh 9D43934C118752844A5D2EEA262230C21824FF737C1576474A74EB2B52960E21
+SHA256 WDO_Diagnostico.mq5 4D10DECD8438E491E038F5C8CB014F2D9AC599BF177A4317D12DBB158BCFA9A9
+SHA256 WDO_Diagnostico.ex5 1CF0A7EAAD5FEAFEF29CB370E7C79A559908072A61884523CFF846817786DE88
+SHA256 WDO_Historico_Repetido.mq5 006F0FFBFDC25E8F55B2AC87A3EB2223AAFDCD487F49473F35F81CD8585A7DEF
+SHA256 WDO_Historico_Repetido.ex5 E36A9CE6BE3A4CF3443348CFD654ADD9F2B944308BDECE043110128D9C69D81E
+SHA256 tests\OrderFlowTestes.mq5 3B42B8FD97B5EE2D17444445B82AA4D53CC55DA7F55B9977803700D4660C7155
+SHA256 tests\OrderFlowTestes.ex5 A9E77589A0E3460C014170CCE333591476FFF340E2D118F9FAEC1564200E87E4

@@ -1,0 +1,228 @@
+﻿Etapa 04.1 | 11/12/2026 | Diagnóstico 1.07.1 | #property version "1.071"
+Compilação em cópias de trabalho. Binários entregues gerados pelo MetaEditor da Clear.
+Clear 5.0.0.6380 | WDO_Diagnostico.mq5 | Result: 0 errors, 0 warnings, 7832 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6380 | tests\OrderFlowTestes.mq5 | Result: 0 errors, 0 warnings, 3744 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6380 | tests\FlowAggregationTestes.mq5 | Result: 0 errors, 0 warnings, 3248 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6380 | tests\DiagnosticoDeltaTestes.mq5 | Result: 0 errors, 0 warnings, 3244 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | WDO_Diagnostico.mq5 | Result: 0 errors, 0 warnings, 7894 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\OrderFlowTestes.mq5 | Result: 0 errors, 0 warnings, 3683 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\FlowAggregationTestes.mq5 | Result: 0 errors, 0 warnings, 3309 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\DiagnosticoDeltaTestes.mq5 | Result: 0 errors, 0 warnings, 3380 ms elapsed, cpu='X64 Regular'
+
+MT5 Clear portátil 6380. Adaptador MQL5 em cálculo matemático (Model=3), com dados sintéticos em memória.
+Adaptador temporário | Result: 0 errors, 0 warnings, 6523 ms elapsed, cpu='X64 Regular'
+As duas fotografias reconstituem os agregados fornecidos pelo usuário. O ensaio de painel gera os textos em memória.
+O diário do RELATÓRIO passou a conferência automática de 9 trechos da primeira fotografia e 2 da segunda.
+
+EE	0	13:06:43.964	Core 01	OF03 01 OK | três registros idênticos
+CD	0	13:06:43.964	Core 01	OF03 02 OK | quarto registro idêntico
+MO	0	13:06:43.964	Core 01	OF03 03 OK | página repetida
+NQ	0	13:06:43.964	Core 01	OF03 04 OK | nova ocorrência no último timestamp
+LF	0	13:06:43.964	Core 01	OF03 05 OK | classificação nativa e identidade de volume
+KL	0	13:06:43.964	Core 01	OF03 06 OK | cotação com Last e volume carregados
+HG	0	13:06:43.964	Core 01	OF03 07 OK | totais informados do WDO
+RO	0	13:06:43.964	Core 01	OF03 08 OK | totais informados do DOL
+IP	0	13:06:43.964	Core 01	OF03 09 OK | 4407 com retorno positivo, subdivisão e quatro janelas
+II	0	13:06:43.964	Core 01	OF03 10 OK | resposta parcial e recuperação
+GQ	0	13:06:43.964	Core 01	OF03 11 OK | alteração retroativa e segmentação
+DJ	0	13:06:43.964	Core 01	OF03 12 OK | spread e grade
+EJ	0	13:06:43.964	Core 01	OF03 13 OK | isolamento por símbolo
+MH	0	13:06:43.964	Core 01	OF03 14 OK | paginação e consumidor atrasado
+IS	0	13:06:43.964	Core 01	OF03 15 OK | retomada após desconexão
+PO	0	13:06:43.964	Core 01	OF03 16 OK | fronteira histórica com nova ocorrência idêntica
+RH	0	13:06:43.964	Core 01	OF03 17 OK | intervalo legitimamente vazio
+PF	0	13:06:43.964	Core 01	OF03 18 OK | equivalência depende de unidade identificada
+KL	0	13:06:43.964	Core 01	OF03 19 OK | mais registros em 1 ms que a memória
+DQ	0	13:06:43.964	Core 01	OF03 20 OK | reset sem republicação na mesma borda
+PS	0	13:06:43.964	Core 01	OF03 21 OK | fallback, Last isolado e preço fora da grade
+QN	0	13:06:43.964	Core 01	OF03 22 OK | reordenação transitória recuperada
+KO	0	13:06:43.964	Core 01	OF03 23 OK | entregas separadas por segmento
+NH	0	13:06:43.964	Core 01	OF03 24 OK | desaparecimento de evidência provisória
+RF	0	13:06:43.964	Core 01	OF03 25 OK | borda cheia com sufixo legítimo
+ND	0	13:06:43.964	Core 01	OF03 26 OK | retorno negativo preserva cursor
+GL	0	13:06:43.964	Core 01	OF03 27 OK | histórico denso em 1 ms conserva a faixa pendente
+RJ	0	13:06:43.964	Core 01	OF03 28 OK | histórico vazio após evidência positiva permanece parcial
+LI	0	13:06:43.964	Core 01	OF03 RESULTADO 28/28
+NM	0	13:06:43.964	Core 01	OF03 29 OK | permutação de três negócios no mesmo milissegundo
+HM	0	13:06:43.964	Core 01	OF03 30 OK | reordenação conserva multiplicidade de negócios idênticos
+NR	0	13:06:43.964	Core 01	OF03 31 OK | reordenação com duplicata nova na borda e negócio no ms seguinte
+MS	0	13:06:43.964	Core 01	OF03 32 OK | fronteira inicial reordenada preserva histórico e excedente ao vivo
+RO	0	13:06:43.964	Core 01	OF03 33 OK | alteração apenas de Bid/Ask
+OJ	0	13:06:43.964	Core 01	OF03 34 OK | flags de cotação e representação do mesmo preço na grade
+CN	0	13:06:43.964	Core 01	OF03 35 OK | revisão transitória de preço
+EQ	0	13:06:43.964	Core 01	OF03 36 OK | revisão transitória de volume
+MP	0	13:06:43.964	Core 01	OF03 37 OK | revisão transitória de agressão
+NM	0	13:06:43.964	Core 01	OF03 38 OK | revisão econômica persistente conserva os limites e a contagem observada
+IN	0	13:06:43.964	Core 01	OF03 39 OK | novo segmento conserva totais e publica o sufixo uma vez
+HF	0	13:06:43.964	Core 01	OF03 40 OK | retorno curto sem erro recuperado com reordenação e avanço
+JK	0	13:06:43.964	Core 01	OF03 41 OK | evidência provisória positiva aceita permutação com sufixo
+OR	0	13:06:43.964	Core 01	OF03 42 OK | retorno provisório conflitante cede à borda já publicada
+FJ	0	13:06:43.964	Core 01	OF03 43 OK | RESET limpa diagnóstico e preserva apenas excedente da nova borda
+MI	0	13:06:43.964	Core 01	OF03 44 OK | durações monotônicas por estado e segmento
+LH	0	13:06:43.964	Core 01	OF03 45 OK | RESET de durações começa no estado atual e exclui tempo prévio
+JJ	0	13:06:43.964	Core 01	OF03 46 OK | inserção tardia em milissegundo fechado exige confirmação
+DS	0	13:06:43.964	Core 01	OF03 47 OK | inversão entre milissegundos permanece divergência temporal
+HF	0	13:06:43.964	Core 01	OF03 48 OK | retentativas temporizadas preservam totais até a terceira leitura
+KK	0	13:06:43.964	Core 01	OF03 49 OK | grupo denso permutado conserva todas as ocorrências e um excedente
+CJ	0	13:06:43.964	Core 01	OF03.1 RESULTADO 49/49
+JN	0	13:06:43.964	Core 01	OF03 50 OK | destino estático e insuficiência de transporte
+II	0	13:06:43.964	Core 01	OF03 51 OK | array histórico dinâmico com limite nativo e recorte inclusivo
+CP	0	13:06:43.964	Core 01	OF03 52 OK | subdivisão progride por fronteira da sentinela
+JL	0	13:06:43.964	Core 01	OF03 53 OK | 4407 vazio em faixas repetidas termina sem cascata
+DH	0	13:06:43.964	Core 01	OF03 54 OK | um milissegundo saturado isola sua lacuna e preserva o próximo
+LN	0	13:06:43.964	Core 01	OF03 55 OK | limite de três tentativas é próprio de cada faixa
+DF	0	13:06:43.964	Core 01	OF03 56 OK | retorno positivo com 4407 fica provisório até confirmação
+IR	0	13:06:43.964	Core 01	OF03 57 OK | ocorrências idênticas preservadas nos dois lados da fronteira
+GH	0	13:06:43.964	Core 01	OF03 58 OK | consulta histórica preserva cursor, consultas e segmento ao vivo
+HD	0	13:06:43.964	Core 01	OF03 59 OK | acumulados persistem após histórico e aceitam só o excedente novo
+EI	0	13:06:43.964	Core 01	OF03 60 OK | inclusão tardia expõe a faixa pendente e preserva o total
+IS	0	13:06:43.964	Core 01	OF03 61 OK | desaparecimento do excedente recupera o episódio
+CS	0	13:06:43.964	Core 01	OF03 62 OK | metadados alterados preservam o segmento
+NO	0	13:06:43.964	Core 01	OF03 63 OK | alteração econômica persistente distingue ausente e adicional
+JF	0	13:06:43.964	Core 01	OF03 64 OK | transição informa início de mercado e detecção monotônica
+GH	0	13:06:43.964	Core 01	OF03 65 OK | janelas posteriores aquecem sem atravessar a lacuna
+QJ	0	13:06:43.964	Core 01	OF03 66 OK | consultas idênticas a intervalo fechado comparam multiplicidade e metadados
+FQ	0	13:06:43.964	Core 01	OF03 67 OK | teto de consultas preserva a faixa que ficou sem verificação
+KI	0	13:06:43.964	Core 01	OF03 68 OK | teto de duração interrompe a avaliação sem nova consulta
+MR	0	13:06:43.964	Core 01	OF03 69 OK | intervalo inválido termina sem chamar a fonte
+RI	0	13:06:43.964	Core 01	OF03 70 OK | histórico recupera testemunha reordenada por multiplicidade
+CL	0	13:06:43.964	Core 01	OF03 71 OK | página maior recupera grupo denso em um único milissegundo
+NP	0	13:06:43.964	Core 01	OF03 72 OK | média, pico e tetos dos percentis usam a mesma amostra
+NE	0	13:06:43.964	Core 01	OF03.2 RESULTADO 72/72
+GL	0	13:06:43.964	Core 01	OF03 73 OK | inclusão idêntica antes da estabilização entra só no saldo provisório
+CH	0	13:06:43.964	Core 01	OF03 74 OK | reconsulta provisória preserva a multiplicidade sem repetir a inclusão
+CK	0	13:06:43.964	Core 01	OF03 75 OK | múltiplas inclusões no mesmo timestamp preservam a primeira observação
+HI	0	13:06:43.964	Core 01	OF03 76 OK | timer libera sem novos negócios e conserva agressão e IDs na ordem
+PL	0	13:06:43.964	Core 01	OF03 77 OK | observações anteriores recebem o momento real da publicação enquanto retidas
+GS	0	13:06:43.964	Core 01	OF03 78 OK | inclusão após publicação na borda expõe evidência sem republicar nem alterar volume
+CG	0	13:06:43.964	Core 01	OF03 79 OK | três releituras pós-publicação abrem um segmento com um único excedente medido
+RF	0	13:06:43.964	Core 01	OF03 80 OK | timestamp novo dentro de faixa provisória aquece antes de liberar o sufixo
+HR	0	13:06:43.964	Core 01	OF03 81 OK | timestamp inserido em recorte antes vazio libera sem duplicar o prefixo
+RQ	0	13:06:43.964	Core 01	OF03 82 OK | timeout ao vencer a janela impede publicar negócios provisórios
+HR	0	13:06:43.964	Core 01	OF03 83 OK | consulta íntegra após timeout libera os negócios uma vez
+JG	0	13:06:43.964	Core 01	OF03 84 OK | primeira observação retida em retorno parcial mede o atraso sem acelerar a cobertura
+LI	0	13:06:43.964	Core 01	OF03 85 OK | substituição econômica dos provisórios invalida a faixa inteira após três consultas
+OI	0	13:06:43.964	Core 01	OF03 86 OK | uma ocorrência extra não mascara desaparecimento posterior com retorno sem erro
+CL	0	13:06:43.964	Core 01	OF03 87 OK | reconexão exige consulta sincronizada e conserva o segmento quando a leitura coincide
+ND	0	13:06:43.964	Core 01	OF03 88 OK | o fechamento da sessão permite a validação final da fila
+LK	0	13:06:43.964	Core 01	OF03 89 OK | uma nova divergência na mesma faixa retida não duplica a evidência do excedente
+DR	0	13:06:43.964	Core 01	OF03 90 OK | ausência na faixa publicada tem precedência sobre excedente em timestamp anterior
+IO	0	13:06:43.964	Core 01	OF03 91 OK | sobrescrita conserva acumuladores, IDs, volume e reconciliação independente
+RJ	0	13:06:43.964	Core 01	OF03 92 OK | consumidor atrasado avança a partir do primeiro ID retido e sinaliza perda uma vez
+KM	0	13:06:43.964	Core 01	OF03 93 OK | a janela retida continua elegível e a que cruza sobrescrita fica indisponível
+LP	0	13:06:43.964	Core 01	OF03 94 OK | seis durações se tornam elegíveis depois do aquecimento do novo segmento
+DJ	0	13:06:43.964	Core 01	OF03 95 OK | grupo provisório saturado nunca é publicado parcialmente
+GJ	0	13:06:43.964	Core 01	OF03 96 OK | distribuição pondera multiplicidade, informa percentis e usa média e máximo exatos
+KP	0	13:06:43.964	Core 01	OF03 97 OK | recortes históricos adjacentes descartam cauda nativa repetida e o limite exclusivo
+PE	0	13:06:43.964	Core 01	OF03 98 OK | configuração de 0 ms libera no prazo após reconsulta
+PI	0	13:06:43.964	Core 01	OF03 99 OK | configuração de 250 ms libera no prazo após reconsulta
+CN	0	13:06:43.964	Core 01	OF03 100 OK | configuração de 500 ms libera no prazo após reconsulta
+HQ	0	13:06:43.964	Core 01	OF03 101 OK | configuração de 1000 ms libera no prazo após reconsulta
+NE	0	13:06:43.964	Core 01	OF03 102 OK | configuração de 2000 ms libera no prazo após reconsulta
+GL	0	13:06:43.964	Core 01	OF03.3 RESULTADO 102/102
+QK	0	13:06:43.964	Core 01	OF04 01 OK | volumes, cobertura, predominância e Delta percentual por preço
+DP	0	13:06:43.964	Core 01	OF04 02 OK | três níveis e VWAP negociado
+QN	0	13:06:43.964	Core 01	OF04 03 OK | multiplicidade de IDs legitimamente idênticos
+IS	0	13:06:43.964	Core 01	OF04 04 OK | repetição da mesma entrega não duplica volume
+GK	0	13:06:43.964	Core 01	OF04 05 OK | expiração retira volumes válidos de cada categoria
+RJ	0	13:06:43.964	Core 01	OF04 06 OK | limite esquerdo exclusivo, direito inclusivo e exclusão de posteriores
+DN	0	13:06:43.964	Core 01	OF04 07 OK | as sete janelas compartilham registros sem duplicá-los internamente
+RS	0	13:06:43.964	Core 01	OF04 08 OK | provisórios ausentes da agregação oficial em integração com OrderFlow
+CO	0	13:06:43.964	Core 01	OF04 09 OK | excedente anterior reconciliado entra apenas após publicação
+OS	0	13:06:43.964	Core 01	OF04 10 OK | evidência após publicação invalida sem somar seu volume
+HR	0	13:06:43.964	Core 01	OF04 11 OK | segmentos separados e janela que cruza lacuna
+RS	0	13:06:43.964	Core 01	OF04 12 OK | primeira janela integral somente após cobrir o novo segmento
+OJ	0	13:06:43.964	Core 01	OF04 13 OK | sobrescrita invalida o cursor atrasado e informa IDs e faixa
+IQ	0	13:06:43.964	Core 01	OF04 14 OK | anel de captura cheio com consumidor atualizado mantém todos os negócios
+NP	0	13:06:43.964	Core 01	OF04 15 OK | novos máximos globais e por lado após expiração
+PO	0	13:06:43.964	Core 01	OF04 16 OK | extremos, amplitude e deslocamento após expiração
+RD	0	13:06:43.964	Core 01	OF04 17 OK | faixa inclusiva de três níveis
+KR	0	13:06:43.964	Core 01	OF04 18 OK | índices da grade de 0,5 sem confundir adjacências
+JO	0	13:06:43.964	Core 01	OF04 19 OK | preço fora da grade torna cobertura parcial e preserva só o volume válido
+MI	0	13:06:43.964	Core 01	OF04 24 OK | aquecimento exige o número de amostras e exclui o bloco recém-fechado
+CP	0	13:06:43.964	Core 01	OF04 20 OK | média dos blocos com 100, 200, 300, 400, 500
+ED	0	13:06:43.964	Core 01	OF04 21 OK | mediana, percentis interpolados, desvio amostral e máximo
+DN	0	13:06:43.964	Core 01	OF04 22 OK | volume relativo de 1.200 sobre mediana 300
+NM	0	13:06:43.964	Core 01	OF04 23 OK | referência zero sinaliza N/D sem infinito
+OK	0	13:06:43.964	Core 01	OF04 25 OK | a candidata de volume 1.200 fica fora da referência
+QQ	0	13:06:43.964	Core 01	OF04 26 OK | bloco cuja extremidade sobrepõe a janela móvel permanece fora
+QM	0	13:06:43.964	Core 01	OF04 27 OK | registros futuros enfileirados não mudam o resultado calculado
+EG	0	13:06:43.964	Core 01	OF04 28 OK | intervalo sem negócios integral e zeros na referência
+DQ	0	13:06:43.964	Core 01	OF04 29 OK | qualidade de agressor independente da cobertura temporal
+NH	0	13:06:43.964	Core 01	OF04 41 OK | média, posição percentual empírica e frequência relativa
+GH	0	13:06:43.964	Core 01	OF04 30 OK | picos de compra, venda, volume e Delta negativo
+FD	0	13:06:43.964	Core 01	OF04 31 OK | empate preserva ordem crescente de índice e tabela usa preço decrescente
+LL	0	13:06:43.964	Core 01	OF04 32 OK | DOL tem estado, preços e volumes independentes de WDO
+KK	0	13:06:43.964	Core 01	OF04 33 OK | candle é associado pelo timestamp de mercado
+LN	0	13:06:43.964	Core 01	OF04 34 OK | negócio na abertura pertence ao candle seguinte
+HE	0	13:06:43.964	Core 01	OF04 35 OK | fragmentos de candle separados e marcados pela lacuna
+KR	0	13:06:43.964	Core 01	OF04 36 OK | fechamento depende da fronteira estabilizada
+JP	0	13:06:43.964	Core 01	OF04 37 OK | RESET conserva a base de IDs e zera a amostra sem republicação
+QS	0	13:06:43.964	Core 01	OF04 38 OK | janela expira sem novo negócio apenas com cobertura confirmada
+LO	0	13:06:43.964	Core 01	OF04 39 OK | permutação intramilissegundo mantém totais e indica ordem indeterminada
+ME	0	13:06:43.964	Core 01	OF04 40 OK | memória limitada com saturação explícita dos dois limites
+ED	0	13:06:43.964	Core 01	OF04 42 OK | preservação opcional de amostras válidas com origem de segmento
+HF	0	13:06:43.964	Core 01	OF04 43 OK | referência preservada volta a incluir apenas blocos completos do novo segmento
+OM	0	13:06:43.964	Core 01	OF04 44 OK | nova sessão descarta referência e mantém fragmentos de sessão separados
+QQ	0	13:06:43.964	Core 01	OF04 45 OK | backlog exposto e fronteira não passa pelo milissegundo incompleto
+RH	0	13:06:43.964	Core 01	OF04 46 OK | retomada do cursor inclui ambos os registros no mesmo milissegundo
+FO	0	13:06:43.964	Core 01	OF04 47 OK | desconexão e desatualização independentes do total observado
+DG	0	13:06:43.964	Core 01	OF04 48 OK | rankings 5/10/20, quantidades e identidades com volumes fracionários
+DM	0	13:06:43.964	Core 01	OF04 49 OK | política padrão limpa a referência após lacuna
+GO	0	13:06:43.964	Core 01	OF04 50 OK | sessão indisponível mantém janelas válidas e referência N/D
+MI	0	13:06:43.964	Core 01	OF04 51 OK | salto de IDs invalida e registra faixa mesmo sem flag de perda do produtor
+MF	0	13:06:43.964	Core 01	OF04 RESULTADO 51/51
+OO	0	13:06:43.964	Core 01	OF04 CARGA 1000 | OK | total 1.391 ms, 1.391 us/neg, maior ciclo 0.812 ms, pico motor 0.622 ms | memória 19091352 bytes | retidos 1000 | expirados 0, segmentos 0, excedentes 0, auditorias 2
+QP	0	13:06:43.964	Core 01	OF04 CARGA 10000 | OK | total 10.276 ms, 1.028 us/neg, maior ciclo 0.783 ms, pico motor 0.653 ms | memória 19091352 bytes | retidos 10000 | expirados 0, segmentos 0, excedentes 0, auditorias 6
+FD	0	13:06:43.964	Core 01	OF04 CARGA 50000 | OK | total 51.623 ms, 1.032 us/neg, maior ciclo 0.954 ms, pico motor 0.911 ms | memória 19091352 bytes | retidos 5456 | expirados 6075, segmentos 3, excedentes 0, auditorias 26
+GK	0	13:06:43.964	Core 01	OF04 CARGA 100000 | OK | total 124.332 ms, 1.243 us/neg, maior ciclo 1.514 ms, pico motor 1.285 ms | memória 1447752 bytes | retidos 3200 | expirados 3072, segmentos 6, excedentes 77600, auditorias 50
+OG	0	13:06:43.964	Core 01	OF04 CARGAS 4/4
+OE	0	13:06:43.964	Core 01	OF04.1 01 OK | Clear 10 s na fronteira 12:55:28.095 | 31 negócios, 302 de volume, Delta +92 e 100% classificado
+EK	0	13:06:43.964	Core 01	OF04.1 02 OK | Clear por preço | +98, +69, -75, nível sem compras e nível sem vendas
+FO	0	13:06:43.964	Core 01	OF04.1 03 OK | Delta da janela é compra menos venda, soma dos níveis e saldo da faixa
+LN	0	13:06:43.964	Core 01	OF04.1 04 OK | comparação das sete janelas preserva -3 (1 s), -24 (5 s) e -509 (60 s)
+GS	0	13:06:43.964	Core 01	OF04.1 05 OK | painel de 10 s | Delta positivo, célula negativa e maior Delta negativo
+IR	0	13:06:43.964	Core 01	OF04.1 06 OK | tabela compacta mantém o Delta -75.00
+MM	0	13:06:43.964	Core 01	OF04.1 INÍCIO RELATÓRIO CLEAR
+LM	0	13:06:43.964	Core 01	OF04.1 FIM RELATÓRIO CLEAR
+DK	0	13:06:43.964	Core 01	OF04.1 07 OK | texto das concentrações no relatório preserva +98 e -75
+MF	0	13:06:43.964	Core 01	OF04.1 08 OK | segunda captura de 1 s | C 2, V 14, Delta -12, percentual -75%
+CH	0	13:06:43.964	Core 01	OF04.1 INÍCIO RELATÓRIO SEGUNDA
+DD	0	13:06:43.964	Core 01	OF04.1 FIM RELATÓRIO SEGUNDA
+CD	0	13:06:43.964	Core 01	OF04.1 09 OK | relatório da segunda captura distingue Delta positivo indisponível de Delta negativo -12
+JD	0	13:06:43.964	Core 01	OF04.1 10 OK | nível equilibrado tem Delta e percentual zero válidos
+PL	0	13:06:43.964	Core 01	OF04.1 11 OK | nível só com agressor desconhecido tem Delta e percentual N/D
+RD	0	13:06:43.964	Core 01	OF04.1 12 OK | ranking usa menor Delta assinado, desempata pelo índice e exclui zero
+HN	0	13:06:43.964	Core 01	OF04.1 13 OK | consulta inválida falha e janela parcial com negócios preserva o saldo observado e a qualidade
+II	0	13:06:43.964	Core 01	OF04.1 14 OK | janela coberta sem negócios tem Delta zero e percentual N/D
+NL	0	13:06:43.964	Core 01	OF04.1 15 OK | janela sem fronteira ou cobertura suficiente e sem negócios tem Delta N/D
+RP	0	13:06:43.964	Core 01	OF04.1 16 OK | amostra do relatório usa quatro casas, preserva o sinal e informa N/D sem classificação
+LI	0	13:06:43.964	Core 01	OF04.1 RESULTADO 16/16
+GO	0	13:06:43.964	Core 01	OnTester result 169
+IH	0	13:06:43.964	Core 01	0 : mathematical test passed in 0:00:00.228
+GI	0	13:06:43.967	Tester	automatic testing finished
+
+Trechos do relatório conferidos no diário da execução:
+GJ	0	13:06:43.964	Core 01	Agregação | 1s  C 0.00  V 3.00  Δ -3.00  Rel. N/D | ELEGÍVEL | total 3.00, sem lado 0.00, negócios 1, níveis 1, amplitude 0 ticks | ref. 58, mediana 0.00, relativo C N/D V N/D | elegíveis 1/1
+OE	0	13:06:43.964	Core 01	Agregação | 3s  C 0.00  V 3.00  Δ -3.00  Rel. N/D | ELEGÍVEL | total 3.00, sem lado 0.00, negócios 1, níveis 1, amplitude 0 ticks | ref. 18, mediana 0.00, relativo C N/D V N/D | elegíveis 1/1
+JQ	0	13:06:43.964	Core 01	Agregação | 5s  C 54.00  V 78.00  Δ -24.00  Rel. N/D | ELEGÍVEL | total 132.00, sem lado 0.00, negócios 16, níveis 2, amplitude 1 ticks | ref. 10, mediana 0.00, relativo C N/D V N/D | elegíveis 1/1
+JO	0	13:06:43.964	Core 01	Agregação | 10s  C 197.00  V 105.00  Δ 92.00  Rel. N/D | ELEGÍVEL | total 302.00, sem lado 0.00, negócios 31, níveis 3, amplitude 2 ticks | ref. 4, mediana 0.00, relativo C N/D V N/D | elegíveis 1/1
+JH	0	13:06:43.964	Core 01	Agregação | 15s  C 197.00  V 105.00  Δ 92.00  Rel. N/D | ELEGÍVEL | total 302.00, sem lado 0.00, negócios 31, níveis 3, amplitude 2 ticks | ref. 2, mediana 1333.50, relativo C N/D V N/D | elegíveis 1/1
+KG	0	13:06:43.964	Core 01	Agregação | 30s  C 197.00  V 105.00  Δ 92.00  Rel. N/D | ELEGÍVEL | total 302.00, sem lado 0.00, negócios 31, níveis 3, amplitude 2 ticks | ref. 0, mediana N/D, relativo C N/D V N/D | elegíveis 1/1
+IQ	0	13:06:43.964	Core 01	Agregação | 60s  C 1230.00  V 1739.00  Δ -509.00  Rel. N/D | ELEGÍVEL | total 2969.00, sem lado 0.00, negócios 33, níveis 5, amplitude 7 ticks | ref. 0, mediana N/D, relativo C N/D V N/D | elegíveis 1/1
+NJ	0	13:06:43.964	Core 01	Concentrações da janela selecionada | Compra 5754.000 · 99.00 · 50.25% | Venda 5753.500 · 75.00 · 71.43% | Volume 5754.000 · 129.00 · 42.72% | Delta + 5754.500 · 98.00 · 32.45% do volume total | Delta − 5753.500 · -75.00 · 24.83% do volume total
+RM	0	13:06:43.964	Core 01	Agregação | 1s  C 2.00  V 14.00  Δ -12.00  Rel. N/D | ELEGÍVEL | total 16.00, sem lado 0.00, negócios 2, níveis 1, amplitude 0 ticks | ref. 0, mediana N/D, relativo C N/D V N/D | elegíveis 1/1
+RI	0	13:06:43.964	Core 01	Concentrações da janela selecionada | Compra 5750.000 · 2.00 · 100.00% | Venda 5750.000 · 14.00 · 100.00% | Volume 5750.000 · 16.00 · 100.00% | Delta + N/D | Delta − 5750.000 · -12.00 · 100.00% do volume total
+
+Cópia recuperável validada por SHA-256 nos 17 arquivos em backup-1.07.zip.
+SHA256 backup-1.07.zip 94593602E2765F422090C38E0C768E9CE5FE9B3E2FCD173975E4B6A9387D5C9E
+SHA256 OrderFlow.mqh 75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981
+SHA256 FlowAggregation.mqh 42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8
+SHA256 WDO_Diagnostico.mq5 1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132
+SHA256 WDO_Diagnostico.ex5 930647A9ABA2769FC38CEAB25CE6D29BE4EC2CC09BB082CEB5948A901C76B5B7
+SHA256 tests\OrderFlowTestes.mq5 3B42B8FD97B5EE2D17444445B82AA4D53CC55DA7F55B9977803700D4660C7155
+SHA256 tests\OrderFlowTestes.ex5 4574E74A25688C82A8AC36FBF1EA4B930B9132BD2A0B4AD69F0A7A7457403DC2
+SHA256 tests\FlowAggregationTestes.mq5 0D413E0D5360F74F44FA168AA1B333D12A3CBAE06620A7571FE72009293E02E3
+SHA256 tests\FlowAggregationTestes.ex5 6A6C257A603C6FC10BBA365255FC0708F63CDBCD0BB8A7F13A52B5437BB9D238
+SHA256 tests\DiagnosticoDeltaTestes.mq5 16283BE4BE90C40E7857807C3D7C91DBDD21B063C36274851232A9BC38A8D58B
+SHA256 tests\DiagnosticoDeltaTestes.ex5 04A66ECCC949DA3EAE788BCFD2DB63E5DCB209592831DAE63639C9384163D4D0

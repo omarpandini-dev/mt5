@@ -1,0 +1,68 @@
+Etapa 03.1 | 07/12/2026 | MT5 Clear 6380 em cálculo matemático local (Model=3)
+Clear 5.0.0.6380 | WDO_Diagnostico | Result: 0 errors, 0 warnings, 3539 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6380 | OrderFlowTestes | Result: 0 errors, 0 warnings, 1370 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | WDO_Diagnostico | Result: 0 errors, 0 warnings, 3504 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | OrderFlowTestes | Result: 0 errors, 0 warnings, 1767 ms elapsed, cpu='X64 Regular'
+CS	0	18:09:07.696	Etapa031	OF03 01 OK | três registros idênticos
+CS	0	18:09:07.696	Etapa031	OF03 02 OK | quarto registro idêntico
+CS	0	18:09:07.696	Etapa031	OF03 03 OK | página repetida
+CS	0	18:09:07.696	Etapa031	OF03 04 OK | nova ocorrência no último timestamp
+CS	0	18:09:07.696	Etapa031	OF03 05 OK | classificação nativa e identidade de volume
+CS	0	18:09:07.696	Etapa031	OF03 06 OK | cotação com Last e volume carregados
+CS	0	18:09:07.696	Etapa031	OF03 07 OK | totais informados do WDO
+CS	0	18:09:07.696	Etapa031	OF03 08 OK | totais informados do DOL
+CS	0	18:09:07.696	Etapa031	OF03 09 OK | 4407 com retorno positivo, subdivisão e quatro janelas
+CS	0	18:09:07.696	Etapa031	OF03 10 OK | resposta parcial e recuperação
+CS	0	18:09:07.696	Etapa031	OF03 11 OK | alteração retroativa e segmentação
+CS	0	18:09:07.696	Etapa031	OF03 12 OK | spread e grade
+CS	0	18:09:07.696	Etapa031	OF03 13 OK | isolamento por símbolo
+CS	0	18:09:07.696	Etapa031	OF03 14 OK | paginação e consumidor atrasado
+CS	0	18:09:07.696	Etapa031	OF03 15 OK | retomada após desconexão
+CS	0	18:09:07.696	Etapa031	OF03 16 OK | fronteira histórica com nova ocorrência idêntica
+CS	0	18:09:07.696	Etapa031	OF03 17 OK | intervalo legitimamente vazio
+CS	0	18:09:07.696	Etapa031	OF03 18 OK | equivalência depende de unidade identificada
+CS	0	18:09:07.696	Etapa031	OF03 19 OK | mais registros em 1 ms que a memória
+CS	0	18:09:07.696	Etapa031	OF03 20 OK | reset sem republicação na mesma borda
+CS	0	18:09:07.696	Etapa031	OF03 21 OK | fallback, Last isolado e preço fora da grade
+CS	0	18:09:07.696	Etapa031	OF03 22 OK | reordenação transitória recuperada
+CS	0	18:09:07.696	Etapa031	OF03 23 OK | entregas separadas por segmento
+CS	0	18:09:07.696	Etapa031	OF03 24 OK | desaparecimento de evidência provisória
+CS	0	18:09:07.696	Etapa031	OF03 25 OK | borda cheia com sufixo legítimo
+CS	0	18:09:07.696	Etapa031	OF03 26 OK | retorno negativo preserva cursor
+CS	0	18:09:07.697	Etapa031	OF03 27 OK | histórico denso em 1 ms conserva a faixa pendente
+CS	0	18:09:07.697	Etapa031	OF03 28 OK | histórico vazio após evidência positiva permanece parcial
+CS	0	18:09:07.697	Etapa031	OF03 RESULTADO 28/28
+CS	0	18:09:07.697	Etapa031	OF03 29 OK | permutação de três negócios no mesmo milissegundo
+CS	0	18:09:07.697	Etapa031	OF03 30 OK | reordenação conserva multiplicidade de negócios idênticos
+CS	0	18:09:07.697	Etapa031	OF03 31 OK | reordenação com duplicata nova na borda e negócio no ms seguinte
+CS	0	18:09:07.697	Etapa031	OF03 32 OK | fronteira inicial reordenada preserva histórico e excedente ao vivo
+CS	0	18:09:07.697	Etapa031	OF03 33 OK | alteração apenas de Bid/Ask
+CS	0	18:09:07.697	Etapa031	OF03 34 OK | flags de cotação e representação do mesmo preço na grade
+CS	0	18:09:07.697	Etapa031	OF03 35 OK | revisão transitória de preço
+CS	0	18:09:07.697	Etapa031	OF03 36 OK | revisão transitória de volume
+CS	0	18:09:07.697	Etapa031	OF03 37 OK | revisão transitória de agressão
+CS	0	18:09:07.697	Etapa031	OF03 38 OK | revisão econômica persistente conserva os limites e a contagem observada
+CS	0	18:09:07.697	Etapa031	OF03 39 OK | novo segmento conserva totais e publica o sufixo uma vez
+CS	0	18:09:07.697	Etapa031	OF03 40 OK | retorno curto sem erro recuperado com reordenação e avanço
+CS	0	18:09:07.697	Etapa031	OF03 41 OK | evidência provisória positiva aceita permutação com sufixo
+CS	0	18:09:07.697	Etapa031	OF03 42 OK | retorno provisório conflitante cede à borda já publicada
+CS	0	18:09:07.697	Etapa031	OF03 43 OK | RESET limpa diagnóstico e preserva apenas excedente da nova borda
+CS	0	18:09:07.697	Etapa031	OF03 44 OK | durações monotônicas por estado e segmento
+CS	0	18:09:07.697	Etapa031	OF03 45 OK | RESET de durações começa no estado atual e exclui tempo prévio
+CS	0	18:09:07.697	Etapa031	OF03 46 OK | inserção tardia em milissegundo fechado exige confirmação
+CS	0	18:09:07.697	Etapa031	OF03 47 OK | inversão entre milissegundos permanece divergência temporal
+CS	0	18:09:07.697	Etapa031	OF03 48 OK | retentativas temporizadas preservam totais até a terceira leitura
+CS	0	18:09:07.697	Etapa031	OF03 49 OK | grupo denso permutado conserva todas as ocorrências e um excedente
+CS	0	18:09:07.697	Etapa031	OF03.1 RESULTADO 49/49
+CS	0	18:09:13.816	Painel031	OF03.1 PAINEL | 168 px | linhas 9 | fonte nativa sim | OK
+CS	0	18:09:13.816	Painel031	OF03.1 PAINEL | 308 px | linhas 5 | fonte nativa sim | OK
+CS	0	18:09:13.816	Painel031	OF03.1 PAINEL | 680 px | linhas 2 | fonte nativa sim | OK
+CS	0	18:09:07.697	Tester	OnTester result 49
+CS	0	18:09:07.699	Tester	0 : mathematical test passed in 0:00:00.024
+CS	0	18:09:13.816	Tester	OnTester result 3
+CS	0	18:09:13.817	Tester	0 : mathematical test passed in 0:00:00.022
+SHA256 OrderFlow.mqh 14913E5A5CF556CCBDA4CA520280DCAD82455068B4102290EB6FE047F05989AC
+SHA256 WDO_Diagnostico.mq5 5AF2F8A9498F1F61EFE920AD132B0B7948F1E0E6B84D534ABBEB81619B3AA97C
+SHA256 tests\OrderFlowTestes.mq5 9BB804E8036E894FE0C5F20057F7CA6F2AC98002EF8E27F1F0627B81807D299C
+SHA256 WDO_Diagnostico.ex5 063A7A30103B9D75DE637910A72F67E174B2C9C677C6A9150F7F7E21E4540676
+SHA256 tests\OrderFlowTestes.ex5 385DEB99E26F46AA0EB42EF80DC0B9254D2F0056B547FB370C511171C0726C67
