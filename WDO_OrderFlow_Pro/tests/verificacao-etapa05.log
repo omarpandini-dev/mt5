@@ -1,0 +1,135 @@
+Etapa 05 | 15/12/2026 | WDO CVD DELTA PRO 1.08
+Código da entrega conferido por SHA-256 com as fontes nas cópias compiladas. Binários entregues da Clear 6410.
+Backup anterior às modificações: 20 entradas verificadas. Após a implementação, 19 arquivos conferem com o backup; PROGRESSO.md foi atualizado.
+
+Compilações em cópias de trabalho, incluindo regressão e histórico
+Clear 5.0.0.6410 | WDO_CVD_Delta.mq5 | Result: 0 errors, 0 warnings, 4203 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6410 | tests\DeltaCVDTestes.mq5 | Result: 0 errors, 0 warnings, 3213 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6410 | WDO_Diagnostico.mq5 | Result: 0 errors, 0 warnings, 6996 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6410 | tests\OrderFlowTestes.mq5 | Result: 0 errors, 0 warnings, 2632 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6410 | tests\FlowAggregationTestes.mq5 | Result: 0 errors, 0 warnings, 3024 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6410 | tests\DiagnosticoDeltaTestes.mq5 | Result: 0 errors, 0 warnings, 2613 ms elapsed, cpu='X64 Regular'
+Clear 5.0.0.6410 | WDO_Historico_Repetido.mq5 | Result: 0 errors, 0 warnings, 885 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | WDO_CVD_Delta.mq5 | Result: 0 errors, 0 warnings, 3996 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\DeltaCVDTestes.mq5 | Result: 0 errors, 0 warnings, 3727 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | WDO_Diagnostico.mq5 | Result: 0 errors, 0 warnings, 5811 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\OrderFlowTestes.mq5 | Result: 0 errors, 0 warnings, 2604 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\FlowAggregationTestes.mq5 | Result: 0 errors, 0 warnings, 2309 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | tests\DiagnosticoDeltaTestes.mq5 | Result: 0 errors, 0 warnings, 2463 ms elapsed, cpu='X64 Regular'
+BTG 5.0.0.6380 | WDO_Historico_Repetido.mq5 | Result: 0 errors, 0 warnings, 864 ms elapsed, cpu='X64 Regular'
+
+Execução em MT5 Clear portátil 6380, em cálculo matemático, com entradas sintéticas em memória. Adaptadores temporários compilaram sem erros ou avisos e executaram os corpos das suítes. Os scripts de entrega também compilaram.
+Regressão com TamanhoFonte=11 (308 px, aciona o desenho compacto): 102/102 captura + 51/51 agregação + 16/16 correção do Delta; cargas anteriores 4/4.
+Regressão com TamanhoFonte=9 (padrão) e DPI 96: 168/169, por uma verificação que esperava texto compacto a 308 px. A execução instrumentada mediu 45 px para o preço em célula de 50 px e confirmou -75.00 na célula tabular. O diagnóstico e os testes anteriores foram preservados.
+JK	0	18:06:12.312	Core 01	  TamanhoFonte=9
+CL	0	18:06:12.312	Core 01	OF03.3 RESULTADO 102/102
+QF	0	18:06:12.312	Core 01	OF04 RESULTADO 51/51
+KG	0	18:06:12.312	Core 01	OF04 CARGAS 4/4
+RS	0	18:06:12.312	Core 01	OF04.1 06 FALHOU | tabela compacta mantém o Delta -75.00
+II	0	18:06:12.312	Core 01	OF04.1 RESULTADO 15/16
+LO	0	18:06:12.312	Core 01	OnTester result 168
+FQ	0	18:07:30.893	Core 01	  TamanhoFonte=11
+ND	0	18:07:30.893	Core 01	OF03.3 RESULTADO 102/102
+HN	0	18:07:30.893	Core 01	OF04 RESULTADO 51/51
+DO	0	18:07:30.893	Core 01	OF04 CARGAS 4/4
+GR	0	18:07:30.893	Core 01	OF04.1 RESULTADO 16/16
+LH	0	18:07:30.893	Core 01	OnTester result 169
+II	0	18:10:20.641	Core 01	  TamanhoFonte=9
+LN	0	18:10:20.641	Core 01	OF03.3 RESULTADO 102/102
+RP	0	18:10:20.641	Core 01	OF04 RESULTADO 51/51
+LI	0	18:10:20.641	Core 01	OF04 CARGAS 4/4
+GK	0	18:10:20.641	Core 01	OF04.1 INSPEÇÃO 308 px | fonte 9 | DPI 96 | fonte medida sim | preço 45 px | célula 50 px
+HM	0	18:10:20.641	Core 01	OF04.1 INSPEÇÃO 308 px | célula tabular | -75.00
+GM	0	18:10:20.641	Core 01	OF04.1 INSPEÇÃO 308 px | texto | Maior venda 5753.500 · 75.00 · 71.43%
+CH	0	18:10:20.641	Core 01	OF04.1 INSPEÇÃO 308 px | texto | Maior delta − 5753.500 · -75.00 · 24.83% do volume
+MI	0	18:10:20.641	Core 01	OF04.1 INSPEÇÃO 308 px | texto | 5753.500 · 75.00 · 24.83%
+II	0	18:10:20.641	Core 01	OF04.1 06 FALHOU | tabela compacta mantém o Delta -75.00
+RF	0	18:10:20.641	Core 01	OF04.1 RESULTADO 15/16
+KD	0	18:10:20.641	Core 01	OnTester result 168
+
+Etapa 05, última execução dos fontes compilados: 63/63 cenários e 4/4 cargas. As medições das cargas incluem os negócios sintéticos da própria suíte; a capacidade de 32 candles do teste força descarte. As perdas de 4 e 8 IDs foram injetadas deliberadamente.
+JP	0	18:10:17.433	Core 01	OF05 01 OK | Delta positivo e percentual
+GI	0	18:10:17.433	Core 01	OF05 02 OK | Delta negativo e percentual
+KI	0	18:10:17.433	Core 01	OF05 03 OK | Delta neutro e percentual zero válido
+CD	0	18:10:17.433	Core 01	OF05 04 OK | Ambíguo e desconhecido são mantidos separados e a classificação é insuficiente
+CG	0	18:10:17.433	Core 01	OF05 05 OK | Sem negócios com cobertura, Delta zero e CVD anterior
+IE	0	18:10:17.433	Core 01	OF05 06 OK | Sem cobertura, sem zero artificial
+KN	0	18:10:17.433	Core 01	OF05 07 OK | Acumulados +100, +60, +130 e +110
+HG	0	18:10:17.433	Core 01	OF05 08 OK | Retenção descarta candle, preserva acumulado
+HL	0	18:10:17.433	Core 01	OF05 09 OK | Atualização intrabar usa só os IDs novos
+DS	0	18:10:17.433	Core 01	OF05 10 OK | CVD assinado -100, -70, -120
+ON	0	18:10:17.433	Core 01	OF05 11 OK | Retorno do CVD a zero válido
+EI	0	18:10:17.433	Core 01	OF05 12 OK | Sem agressor classificado, Delta e percentual indisponíveis
+GN	0	18:10:17.433	Core 01	OF05 13 OK | Antes da abertura sem candle e abertura inclusiva
+DK	0	18:10:17.433	Core 01	OF05 14 OK | Fim exclusivo e publicação atrasada pertencem ao candle de execução
+FI	0	18:10:17.433	Core 01	OF05 15 OK | IDs distintos preservam dois negócios idênticos no mesmo milissegundo
+ML	0	18:10:17.433	Core 01	OF05 16 OK | Sobreposição de IDs ignora duplicatas
+PQ	0	18:10:17.433	Core 01	OF05 17 OK | Extremos por grupo de timestamp, sem inventar pico intramilissegundo
+ND	0	18:10:17.433	Core 01	OF05 18 OK | Reordenação intramilissegundo conserva volumes, CVD e extremos
+FF	0	18:10:17.433	Core 01	OF05 19 OK | Mudança de timeframe usa a nova série, exclui o fim e reinicia a amostra
+CL	0	18:10:17.433	Core 01	OF05 20 OK | M1/M2/M3/M5/M15/M30/H1 suportados, H2 indisponível
+KH	0	18:10:17.433	Core 01	OF05 21 OK | Sem candle na série, sem candle artificial e saldo por ID preservado
+ER	0	18:10:17.433	Core 01	OF05 22 OK | Carga posterior da série remapeia por abertura sem recontar negócios
+ME	0	18:10:17.433	Core 01	OF05 23 OK | Pré-abertura não escolhe o pregão anterior
+GO	0	18:10:17.433	Core 01	OF05 24 OK | 15/12 às 07:11:40: negócios da véspera de 18:28:07.695 excluídos da sessão de 15/12
+JR	0	18:10:17.433	Core 01	OF05 25 OK | Primeira barra de nova sessão separa as linhas inclusive com segmento inalterado
+NR	0	18:10:17.433	Core 01	OF05 26 OK | Inicialização após abertura, primeiro timestamp e saldo parcial
+CM	0	18:10:17.433	Core 01	OF05 27 OK | Fim exclusivo preserva a sessão selecionada para consulta após o fechamento
+DE	0	18:10:17.433	Core 01	OF05 28 OK | Sessão cruzando meia-noite conserva ID da data de abertura
+IM	0	18:10:17.433	Core 01	OF05 29 OK | Horários usam o relógio do mercado, sem aplicar fuso local
+II	0	18:10:17.433	Core 01	OF05 30 OK | Janelas concorrentes de dias diferentes tornam a sessão indisponível
+FF	0	18:10:17.433	Core 01	OF05 31 OK | Intervalo intradiário preserva a âncora entre os dois turnos
+QK	0	18:10:17.433	Core 01	OF05 32 OK | Horário especial substitui o calendário semanal na data informada
+JI	0	18:10:17.433	Core 01	OF05 33 OK | Sessão automática indisponível sem grade
+ON	0	18:10:17.433	Core 01	OF05 34 OK | Exceção de fechamento informada pelo usuário
+KO	0	18:10:17.433	Core 01	OF05 35 OK | Vencimento efetivo limita a janela da sessão
+QS	0	18:10:17.433	Core 01	OF05 36 OK | CVD anterior preservado e novo segmento inicia em -30
+OI	0	18:10:17.433	Core 01	OF05 37 OK | Sessão e RESET retêm saldo observado parcial após interrupção
+RE	0	18:10:17.433	Core 01	OF05 38 OK | Linha interrompida na faixa afetada e na primeira barra recuperada
+PJ	0	18:10:17.433	Core 01	OF05 39 OK | Interrupções consecutivas e dois segmentos no mesmo candle
+FI	0	18:10:17.433	Core 01	OF05 40 OK | Evidência anterior à publicação não revisa o candle
+QJ	0	18:10:17.433	Core 01	OF05 41 OK | Evidência tardia repetida revisa qualidade, preserva o saldo e marca o sufixo dependente
+CE	0	18:10:17.433	Core 01	OF05 42 OK | Perda de evidências invalida a qualidade da faixa potencialmente atingida
+JM	0	18:10:17.433	Core 01	OF05 43 OK | Consumidor atrasado limita fronteira antes do grupo e sinaliza leitura parcial
+QQ	0	18:10:17.433	Core 01	OF05 44 OK | Último ID recuperado finaliza o candle sem recontar
+MP	0	18:10:17.433	Core 01	OF05 45 OK | Perda efetiva por lacuna de IDs informa a faixa e retém saldo observado
+JH	0	18:10:17.433	Core 01	OF05 46 OK | RESET exclui ID anterior e publicação tardia na borda temporal
+FS	0	18:10:17.433	Core 01	OF05 47 OK | Desconexão não avança fronteira pelo relógio nem cria zero
+CS	0	18:10:17.433	Core 01	OF05 48 OK | Reconexão e ausência confirmada preservam o saldo e liberam zero
+LK	0	18:10:17.433	Core 01	OF05 49 OK | Motor real do teste publica apenas depois da estabilização
+FO	0	18:10:17.433	Core 01	OF05 50 OK | Inclusão anterior à publicação mantém multiplicidade e buffer cheio sem perda
+FO	0	18:10:17.433	Core 01	OF05 51 OK | Sobrescrita real, sem atribuir aos IDs já consumidos
+JK	0	18:10:17.433	Core 01	OF05 52 OK | RESET descarta provisórios da geração anterior na captura real
+HL	0	18:10:17.433	Core 01	OF05 53 OK | Buffers preservam histograma positivo, negativo e marcador de Delta zero
+FH	0	18:10:17.433	Core 01	OF05 54 OK | Linha e buffer público preservam CVD negativo
+CF	0	18:10:17.433	Core 01	OF05 55 OK | Ponto de ruptura marcado com ambas as linhas vazias
+QR	0	18:10:17.433	Core 01	OF05 56 OK | CVD zero continua válido e ausência usa EMPTY_VALUE
+DG	0	18:10:17.433	Core 01	OF05 57 OK | Reposição dos buffers após reinicialização gráfica preserva diferença entre zero e N/D
+RJ	0	18:10:17.433	Core 01	OF05 58 OK | Venda em magnitude positiva para consumidores, eixo gráfico abaixo de zero
+KN	0	18:10:17.433	Core 01	OF05 59 OK | Percentual preservado na escala entre -100 e +100
+QH	0	18:10:17.433	Core 01	OF05 60 OK | Instâncias têm cursores, RESET e saldos independentes
+DE	0	18:10:17.433	Core 01	OF05 61 OK | prev_calculated zero repinta por abertura e preserva o cursor da captura
+CL	0	18:10:17.433	Core 01	OF05 62 OK | Amostra real de 10s agregada em faixa equivalente: 402, 1245, 1647, -843 e -51,18397%
+HQ	0	18:10:17.433	Core 01	OF05 63 OK | Saldo longo +25260 é observado, com sessão explicitamente parcial
+MH	0	18:10:17.433	Core 01	OF05 CARGA 1000 OK | total 0.402 ms | 0.402 us/negócio | pico incremental 0.088 ms | lote médio 0.077 ms | memória CVD 91235 B | retidos 15 | perdas 0
+OQ	0	18:10:17.433	Core 01	OF05 CARGA 10000 OK | total 3.731 ms | 0.373 us/negócio | pico incremental 0.292 ms | lote médio 0.078 ms | memória CVD 91235 B | retidos 32 | perdas 0
+CK	0	18:10:17.433	Core 01	OF05 CARGA 50000 OK | total 17.403 ms | 0.348 us/negócio | pico incremental 0.178 ms | lote médio 0.072 ms | memória CVD 91235 B | retidos 32 | perdas 4
+NF	0	18:10:17.433	Core 01	OF05 CARGA 100000 OK | total 30.856 ms | 0.309 us/negócio | pico incremental 0.168 ms | lote médio 0.065 ms | memória CVD 91235 B | retidos 32 | perdas 8
+FK	0	18:10:17.433	Core 01	OF05 RESULTADO 63/63
+HQ	0	18:10:17.433	Core 01	OF05 CARGAS 4/4
+HH	0	18:10:17.433	Core 01	OnTester result 67
+
+Pendente: renderização efetiva (quebra e marcadores, temas e subjanela estreita), interação e dinâmica do feed em pregão Clear e BTG. O pico anterior de 431,318 ms permanece com origem exata indeterminada.
+
+SHA256 backup-1.07.1.zip CBF09A828677068B3B391E96FAEBDCC5E173247799C83A299055B16404D3D488
+SHA256 OrderFlow.mqh 75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981
+SHA256 FlowAggregation.mqh 42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8
+SHA256 WDO_Diagnostico.mq5 1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132
+SHA256 WDO_Diagnostico.ex5 930647A9ABA2769FC38CEAB25CE6D29BE4EC2CC09BB082CEB5948A901C76B5B7
+SHA256 WDO_Historico_Repetido.mq5 006F0FFBFDC25E8F55B2AC87A3EB2223AAFDCD487F49473F35F81CD8585A7DEF
+SHA256 WDO_Historico_Repetido.ex5 E36A9CE6BE3A4CF3443348CFD654ADD9F2B944308BDECE043110128D9C69D81E
+SHA256 DeltaCVD.mqh CA469993382DE4CF0D6A0FF1FE2A7EA242813ECF779E8350DA1E094F4AD2341B
+SHA256 WDO_CVD_Delta.mq5 4DF01F4A4D030428B9AEADC7BA9BC498224B3DAB06DE373B867EBC18554E1148
+SHA256 WDO_CVD_Delta.ex5 ADB9E8F3BF1D9B0B623404A95C6CADF780513ED3EF7F0B1BB006FCEE14930CE6
+SHA256 tests\DeltaCVDTestes.mq5 2247200FB41702D7D5DC03DC452C5206F26E4A44462AC32AB61545BC848AF641
+SHA256 tests\DeltaCVDTestes.ex5 460097E78C6B227F087E27085D00303A27C16378C2F1680E0BF339843CBBF9B2

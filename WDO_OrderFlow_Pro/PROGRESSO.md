@@ -12,7 +12,7 @@
 | 03.3 | Estabilização e medição de inclusões tardias | Implementação concluída / amostra WDO Clear validada pelo usuário / DOL e BTG pendentes |
 | 04 | Agressão e volume por preço | Amostra WDOF27 da Clear validada pelo usuário / DOL e BTG pendentes |
 | 04.1 | Correção da exibição do Delta negativo | Implementação e testes concluídos / validação visual em pregão pendente |
-| 05 | Delta e CVD | Pendente |
+| 05 | Delta e CVD | Implementação concluída / validação em pregão pendente |
 | 06 | Motor de absorção | Pendente |
 | 07 | Score e regiões de defesa | Pendente |
 | 08 | Livro de ofertas e liquidez | Pendente |
@@ -348,4 +348,87 @@ A Etapa 05 prevê o indicador independente de Delta e CVD.
 2. Na aba **AGRESSÃO**, selecione 10 s. Após cobrir o recorte, confira o Delta e o percentual do resumo, um nível com venda líquida e o destaque **Maior delta −**. Percorra as sete janelas, confira se os valores exibidos correspondem a compra menos venda e observe também o modo de tabela compacta.
 3. Clique em **RELATÓRIO** na mesma janela e confira no diário **Experts** os sinais das sete janelas e do destaque negativo. Em um recorte coberto sem negócios, espere Delta `0.00` e percentual `N/D`. Após **RESET**, um recorte ainda sem cobertura nem volume classificado mostra `N/D`.
 
-A validação visual da 1.07.1 em pregão encerra a pendência da Etapa 04.1. A Etapa 05 permanece pendente.
+A validação visual da 1.07.1 em pregão encerra a pendência da Etapa 04.1.
+
+## ETAPA 05 — DELTA E CVD
+
+**15/12/2026 · ETAPA 05 — IMPLEMENTAÇÃO CONCLUÍDA / VALIDAÇÃO EM PREGÃO PENDENTE.**
+
+- **Entrega.** A versão 1.08 oferece histograma de Delta, linha de CVD, volumes de agressão e histograma de Delta percentual em subjanela. Os padrões são Delta por candle, CVD por segmento, captura de 50 ms, estabilização de 500 ms, anel de captura de 50.000 registros, atualização visual de 250 ms e critérios de classificação de 95% por volume e por contagem. O painel acompanha o candle do gráfico e oferece RESET, relatório, minimização e troca de modo e de âncora. [Fonte do indicador](WDO_CVD_Delta.mq5) [Indicador compilado](WDO_CVD_Delta.ex5)
+- **Arquivos.** Criados `DeltaCVD.mqh`, `WDO_CVD_Delta.mq5`, `WDO_CVD_Delta.ex5`, `tests/DeltaCVDTestes.mq5`, seu EX5, o registro da etapa e uma cópia recuperável da 1.07.1. `PROGRESSO.md` é o único arquivo preexistente alterado. Os 20 arquivos da cópia foram conferidos por SHA-256, incluindo os fontes, os binários e os testes da versão anterior. [Backup 1.07.1](backup-1.07.1.zip) [Registro de verificação](tests/verificacao-etapa05.log)
+- **Dados de referência.** Na amostra Clear WDOF27 M1, build 6410, a 1.07.1 consumiu os 112.424 negócios estabilizados, com zero pendências e perdas do consumidor e zero divergências nas 20.928 auditorias da agregação. Foram observadas nove interrupções efetivas. Os volumes de 722.806 em compra e 697.546 em venda produzem saldo observado de +25.260 para a amostra do relatório. A amostra de 10 s fornecida separadamente soma compra 402, venda 1.245 e Delta −843, cerca de −51,18397%. A reprodução determinística compara os mesmos volumes e limites de seleção. O pico de 431,318 ms da 1.07.1 permanece com origem exata indeterminada. Os atrasos de inclusão e estabilização do relatório são medições locais.
+
+### Captura, candles e qualidade
+
+- O caminho por instância é `COrderFlowEngine` → `CDeltaCVD` → buffers. A produção consome até 512 IDs publicados por chamada de `Ler` e distingue pendência, sobrescrita efetiva e reentrega. Mantém multiplicidade, timestamp de mercado, volume negociado e lado nativo. `CArvoreFluxo.Negocio`, `SFlowTotals.Adicionar` e as razões de `SFlowTotals` são reutilizados. O indicador usa consumo direto porque os agregados disponíveis em `CFlowAggregation` retêm fragmentos de períodos e oferecem totais, enquanto os cortes por sessão e RESET, os grupos intramilissegundo e a pintura incremental precisam da ordem dos IDs. A instância do CVD agrega cada registro uma vez e o diagnóstico continua com a implementação de preço, janelas, referências, histórico e book da 1.07.1.
+- `CSerieCvd` lê as aberturas reais de `OnCalculate`. São aceitos M1, M2, M3, M5, M15, M30 e H1, em contratos individuais WDO/DOL com código de vencimento no símbolo. O fim do intervalo é o menor entre a abertura mais a duração e a abertura seguinte, quando esta ocorre antes. O intervalo é `[abertura, fim)` em ms. Um negócio executado às 10:00:59.900 pertence ao candle de 10:00 em M1 mesmo que tenha sido publicado às 10:01:00.450. Uma abertura ausente deixa a barra indisponível e o relatório conta o negócio sem associação. Mudanças de série remapeiam os resultados retidos pelas aberturas compatíveis. Alterar timeframe, símbolo ou parâmetros no MT5 reinicializa a instância e sua cobertura.
+- Compra mais venda é o volume classificado. Ambíguo mais desconhecido é o volume sem classificação. A soma forma o volume total. Delta é compra menos venda. Delta percentual e predominância de cada lado usam volume classificado como denominador. A cobertura por volume usa o volume total. A cobertura por negócios compara negócios classificados com negócios válidos. Volume e contagem ficam separados. Delta zero é válido com lados equilibrados ou num candle vazio coberto. O percentual de um candle vazio ou sem volume classificado fica em N/D. A fronteira usa a confirmação da captura e fica limitada pelo cursor quando há fila pendente. O avanço do relógio serve para sinalizar espera pelo fechamento estabilizado.
+- Candidatos inválidos e classificação insuficiente têm estados próprios no registro. Um candle pode ter saldo observado e simultaneamente estar aberto, parcial ou afetado por lacuna. A evidência de inclusão tardia usa cursor próprio e marca a faixa e a qualidade das sequências dependentes. O saldo só muda pela ingestão de um ID de negócio publicado. A perda de evidências marca conservadoramente a faixa retida potencialmente atingida. A mudança de segmento guarda a faixa, os dois identificadores e, quando fornecidos pelo motor, a causa e o tempo de detecção.
+- A interface gráfica usa dois buffers `DRAW_LINE` com `EMPTY_VALUE`, separados por trechos e com supressão do primeiro ponto de linha quando a conexão é ambígua. O marcador pode exibir o saldo observado dessa barra de forma isolada. Candles que atravessam dois segmentos, revisões localizadas e trocas de sessão interrompem o traço. O histograma usa cor de atenção para parciais. Os marcadores distinguem zero válido e interrupção. Em Agressão, venda aparece abaixo do zero na escala gráfica e mantém magnitude positiva no buffer público. A leitura dos buffers foi verificada em memória. A aparência efetiva, a quebra no gráfico e os temas claro e escuro aguardam conferência no terminal. [DRAW_LINE e visualização de lacunas](https://www.mql5.com/en/book/applications/indicators_make/indicators_plotindexsetinteger) [Histograma colorido](https://www.mql5.com/en/docs/customind/indicators_examples/draw_color_histogram)
+
+### Âncoras, sessão e fronteiras de inicialização
+
+| Âncora | Política |
+| --- | --- |
+| `POR_SEGMENTO` | Soma os Deltas dos negócios publicados no segmento corrente. O próximo segmento começa em zero. Uma sobrescrita constatada dentro do mesmo segmento preserva o saldo efetivamente consumido com qualidade parcial. |
+| `POR_SESSAO` | Soma somente negócios de intervalos atribuídos à sessão. O identificador é o timestamp da abertura do primeiro intervalo do dia de abertura. Pausas intradiárias com a mesma data de abertura preservam a âncora. A sessão nova tem base zero. Coleta iniciada depois da abertura, lacuna, evidência de revisão ou classificação insuficiente geram indicação de saldo parcial conforme a informação disponível. |
+| `DESDE_RESET` | Acumula a geração atual da amostra. O RESET descarta o cursor retido da geração anterior e exclui timestamps de mercado menores ou iguais ao corte. Sem cotação sincronizada no clique, o primeiro alvo de mercado válido define o corte. `NovaAmostra` descarta os provisórios da geração anterior. Lacunas posteriores deixam o saldo acumulado explicitamente parcial. |
+
+- A precedência é exceção por data de abertura, configuração manual semanal e, por fim, a grade semanal de `SymbolInfoSessionTrade` disponível na montagem do contexto. O modo manual da semana substitui a grade do terminal e admite dois intervalos `HH:MM-HH:MM` por dia e uma máscara de dias. A exceção admite dois intervalos ou fechamento, deixando ambos vazios. Intervalos que atravessam meia-noite preservam a data da sua abertura até o fim. A sobreposição entre sessões de datas de abertura diferentes resulta em identificação indisponível. O vencimento efetivo limita o intervalo. Horários especiais e feriados precisam estar confirmados pela informação da corretora ou pela configuração manual. Se a grade da corretora mudar enquanto o indicador estiver carregado, recarregue a instância para adotar a nova configuração. [Horários de sessão no MQL5](https://www.mql5.com/en/docs/marketinformation/symbolinfosessiontrade)
+- A inicialização padrão usa o modo observado. No motor anterior, `transicao` parte do timestamp da cotação e pode pertencer ao dia anterior em uma coleta pré-abertura. Com `minutos>0`, `inicio_solicitado` recua em tempo de mercado e pode publicar uma faixa de inicialização. Com `minutos=0`, a leitura base testemunha as ocorrências do milissegundo de transição. Ocorrências adicionais confirmadas nessa borda podem receber a marca de origem histórica. O relatório da 1.07.1 indicou coleta local às 07:11:40 de 15/12, início solicitado às 18:28:00 da véspera e primeiro negócio da amostra às 18:28:07.695. Esses horários identificam relógios e etapas diferentes. A fotografia, sozinha, não determina quais opções de inicialização ou quais ocorrências da fronteira produziram o primeiro registro. O teste com esses timestamps confirma que o CVD por sessão de 15/12 exclui o saldo da sessão anterior.
+- A 1.08 configura `minutos=0` para coleta observada. `CHistoricoFluxo` e o histórico repetido fornecem estatísticas e evidências diagnósticas. Falta uma entrega pública de negócios históricos por ID com ponto de corte auditável para uni-los à coleta observada. O modo B fica indisponível. O relatório informa a base do motor, a origem de cobertura, o primeiro timestamp observado, os registros na fronteira de base e os anteriores excluídos da sessão.
+- Cada instalação do indicador mantém uma captura e uma escala próprias. Para Delta e CVD lado a lado, instale duas instâncias e selecione um modo em cada uma. Os horários de início e as coberturas podem diferir e os custos de captura e memória se acumulam. O RESET e os botões operam por instância. A 1.08 usa os volumes brutos do contrato, consulta grade, tamanho e vencimento e reabre o contexto quando há mudança dessas propriedades ou de corretora/servidor. Clear e BTG devem ser avaliados independentemente.
+
+### Interfaces e buffers
+
+- `CDeltaCVD.Configurar`, `Reiniciar`, `FixarReset`, `Processar` e `ProcessarLote` controlam a amostra. A última interface recebe exclusivamente lotes de eventos publicados de um segmento, o último ID conhecido e a evidência de cobertura. Para reutilização no mesmo indicador futuramente, o produtor mantém um único leitor por contrato e entrega as cópias de `Consultar`, `PorAbertura`, `Saldo`, `Dados`, `UltimaEvidencia` e `UltimaLacuna` aos módulos de cálculo. `Simbolo` e `Timeframe` identificam o contexto. `SCandleCvd` entrega timestamps em ms, sessão, primeiro e último segmento, os quatro volumes, contagens e timestamps de borda, as três fotografias de abertura/fechamento do CVD, validade, qualidade e marcas de interrupção e revisão.
+- Os extremos do CVD por segmento em `SCandleCvd` usam a abertura e o saldo após o Delta líquido de cada grupo de mesmo timestamp já consumido. Devem ser lidos com `extremos` e `extremos_validos`. A ordem intramilissegundo pode ser indeterminada. A máxima e a mínima são observáveis na resolução do feed. O indicador desenha histograma e linha.
+- O anel de candles retém 2.000 registros por padrão e aceita até 10.000. A fotografia recente das aberturas do gráfico é limitada a esse teto configurado mais quatro barras. A expiração retira observações antigas da janela e preserva o saldo e a origem da âncora. A amostra não é persistida. `OnCalculate` atualiza ou recompõe o mapeamento gráfico após mudanças da série. Só o timer executa a captura. Candle fechado e coberto exige confirmação até o último ms exclusivo do próximo intervalo.
+
+Os índices de `CopyBuffer` abaixo são estáveis. Os buffers públicos usam `double`, `EMPTY_VALUE` para N/D e zero quando o valor é comprovado. Horários de sessão expressam milissegundos desde a origem do `datetime` no relógio do servidor. O índice zero do gráfico representa a barra mais recente. [SetIndexBuffer](https://www.mql5.com/en/docs/customind/setindexbuffer) [CopyBuffer](https://www.mql5.com/en/docs/series/copybuffer) [OnCalculate](https://www.mql5.com/en/docs/event_handlers/oncalculate)
+
+| Índice | Conteúdo |
+| ---: | --- |
+| 0 | Delta observado assinado |
+| 1 | Delta percentual assinado |
+| 2, 3, 4, 5 | Volume comprador, vendedor, sem classificação e total, respectivamente |
+| 6, 7, 8 | CVD observado por sessão, segmento e RESET, respectivamente |
+| 9 | ID do primeiro segmento que contribuiu para o candle |
+| 10 | Cobertura temporal |
+| 11 | Estado da classificação |
+| 12 | Abertura e estabilização do candle |
+| 13 | Interrupção ou quebra de conexão do traço. 0 ou 1 |
+| 14, 15, 16 | Indicador de parcialidade dos saldos 6, 7 e 8. 0 ou 1 quando há saldo |
+| 17 | ID e abertura da sessão em ms, atribuído ao último intervalo associado à barra quando há sessão |
+| 18 | Evidência de revisão. 0 ou 1 |
+| 19 a 26 | Buffers de desenho, incluindo o índice de cor. Consumidores usam os índices públicos 0 a 18 |
+
+| Código | Cobertura (10) | Classificação (11) | Candle (12) |
+| ---: | --- | --- | --- |
+| 0 | Não observado | N/D | N/D |
+| 1 | Aquecendo | Suficiente | Aberto |
+| 2 | Observada no trecho estabilizado | Insuficiente | Fechado aguardando estabilização |
+| 3 | Parcial | — | Estabilizado até o fim, com qualidade temporal avaliada no buffer 10 |
+| 4 | Afetada por lacuna | — | — |
+| 5 | Sem negócios com cobertura | — | — |
+| 6 | Indisponível | — | — |
+
+### Verificação operacional em pregão
+
+1. **Delta.** Instale `WDO_CVD_Delta.ex5` em **Indicators** do MT5 Clear. Abra o WDO vigente em M1 e use 50 ms e 500 ms. Selecione Delta. Observe pelo menos 30 min e compare compra, venda, sem lado, Delta, percentual e a transição de candle em estabilização para estabilizado. Gere **RELATÓRIO**.
+2. **Segmento.** Selecione CVD e Segmento no painel. Confira o saldo acumulado, a interrupção da linha se houver quebra de continuidade, o marcador isolado, a recuperação a partir de zero no segmento novo e o efeito de **RESET** somente na instância acionada.
+3. **Sessão.** Confira início da sessão, primeiro negócio observado, negócios anteriores excluídos e estado parcial ao iniciar depois da abertura. Verifique a troca de pregão e, se a corretora apresentar intervalos intradiários, confira a preservação da âncora entre eles. Teste temas claro e escuro e uma janela estreita.
+4. **Performance.** Use o relatório para conferir pendências, perdas, média, máximo, P95/P99 e custo por fase. Na comparação com o diagnóstico, use os mesmos limites temporais, a mesma âncora e a mesma amostra observada. Repita separadamente no DOL Clear e depois nos contratos WDO e DOL da BTG. A Etapa 06 prevista no cronograma continua pendente.
+
+### Compilação e verificações executadas
+
+- **Compilação.** Zero erros e zero avisos no MetaEditor Clear 6410 e no BTG 6380 para o novo indicador, sua suíte, o diagnóstico, os três scripts anteriores e o histórico repetido. Os dois EX5 novos no projeto foram produzidos pela Clear. A compilação usou cópias independentes e os 19 arquivos anteriores, além de `PROGRESSO.md`, foram conferidos contra o backup. Nenhum indicador foi instalado nos terminais de operação.
+- **Execução.** Passaram **63/63** testes determinísticos novos, **4/4** cargas novas e **4/4** cargas anteriores, em um MT5 Clear portátil 6380 no modo de cálculo matemático. Os **169/169** testes anteriores passaram com fonte de 11 pt no diagnóstico, que acionou o modo compacto a 308 px. Com a fonte padrão de 9 pt e DPI 96, o teste anterior que previa modo compacto falhou e os outros 168 passaram. A inspeção em memória confirmou que o preço ocupou 45 px numa célula de 50 px e o Delta −75,00 apareceu na célula da tabela. As verificações visuais de buffers da 1.08 também foram em memória. [Suíte da Etapa 05](tests/DeltaCVDTestes.mq5) [Script compilado](tests/DeltaCVDTestes.ex5) [Diário e hashes](tests/verificacao-etapa05.log)
+- **Medições novas.** A carga usou 32 candles retidos para provocar descarte, com perdas simuladas identificadas nos tamanhos maiores. Os tempos totais incluem a geração sintética. O pico incremental mede chamadas de lote durante a carga. O relatório ao vivo distingue leitura, associação, Delta, CVD, sessão, segmento, buffers, painel e ciclo total. P95 e P99 são tetos por faixas da implementação `MedicaoFluxo`. A latência da corretora e o custo visual em pregão permanecem por medir.
+
+| Negócios | Tempo total | Tempo médio por negócio | Pico incremental | Memória CVD estimada | IDs perdidos por injeção do teste |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.000 | 0,402 ms | 0,402 µs | 0,088 ms | 91.235 B | 0 |
+| 10.000 | 3,731 ms | 0,373 µs | 0,292 ms | 91.235 B | 0 |
+| 50.000 | 17,403 ms | 0,348 µs | 0,178 ms | 91.235 B | 4 |
+| 100.000 | 30,856 ms | 0,309 µs | 0,168 ms | 91.235 B | 8 |
