@@ -26,6 +26,8 @@ As 168 verificações anteriores, que incluem as 132 originais, coincidem nas qu
 
 O agente local também reprocessou as 59 linhas da curva original da Clear com o classificador da 0.01.2 e o preset de histórico. Permaneceram 42 contratos na curva. As seis séries contínuas e os 11 ativos à vista ficaram só na auditoria. Houve 42 indicações de unidade provável e três vencimentos financeiros do calendário do preset. A reanálise em 17/12/2026 às 19:53:43 (UTC−03) usou o snapshot gravado, com os hashes de origem conferidos após a importação. [CSV reanalisado](../data/mercado/0.01.2/reanalisada-clear-20261217/clear-0.01.1-com-0.01.2.csv) · [Log da reanálise](../data/mercado/0.01.2/reanalisada-clear-20261217/execucao.log)
 
+Em diretórios isolados, os oito binários novos e os oito backups da 0.01.1 passaram na conferência de hashes. Às 19:57 (UTC−03) de 17/12/2026, os quatro EX5 de cada terminal instalado ainda coincidiam com a 0.01.1. A revisão automática solicitou autorização direta para atualizar os dois destinos para 0.01.2. [Teste isolado de implantação](../logs/0.01.2/teste-implantacao-isolada.log)
+
 ## Validação em pregão
 
 A validação em janela representativa permanece pendente nos dois servidores. O inventário real da Clear acima é da 0.01.1 e foi gerado após a sessão regular. A revisão da Etapa 01.2 inclui repetir o inventário e coletar histórico e tempo real nos dois feeds, com negociação algorítmica desativada. [Roteiro em pregão](VALIDACAO_PREGAO.md)
