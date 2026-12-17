@@ -1,0 +1,5 @@
+WDO Intermarket Flow Pro 0.01.2 | teste_falha
+Execução 19700101_000000_CCE4EAA8785C2153
+Corretora Corretora de teste – cotação | servidor Servidor de teste – juros
+Terminal build 6410
+Estado falha_exportacao | ocorrências 0

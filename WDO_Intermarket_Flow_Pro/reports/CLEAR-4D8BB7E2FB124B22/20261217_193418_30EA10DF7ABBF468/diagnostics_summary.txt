@@ -1,0 +1,7 @@
+WDO Intermarket Flow Pro 0.01.1 | simbolos
+Execução 20261217_193418_30EA10DF7ABBF468
+Corretora Clear (XP Investimentos CCTVM) | servidor ClearInvestimentos-DEMO
+Terminal build 6410
+Símbolos no catálogo 42795 | candidatos e símbolos solicitados 2142
+Inventário inclui indicações de falsos positivos para revisão. Qualidade depende de amostras.
+Estado finalizado | ocorrências 42

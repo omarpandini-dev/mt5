@@ -1,0 +1,2 @@
+﻿PR	0	18:56:03.955	IFP_DeterministicTests (WDO$,M1)	IFP testes determinísticos executados=132;aprovados=132;reprovados=0 | WDO_IFP\testes\suite_1797533763_128621593_1029_130652732173153958
+RQ	0	19:07:25.579	WDO_IFP_Symbol_Diagnostic (WDO$,M15)	2026-12-17T19:07:25 FileOpen  codigo=5003 run_manifest.json

@@ -1,0 +1,135 @@
+teste;esperado;obtido;status
+WDO contrato;WDO;WDO;aprovado
+WDO dezembro;12;12;aprovado
+DI1 prefixo e sufixo;DI1;DI1;aprovado
+DI1 janeiro;1;1;aprovado
+DI1 ano;2027;2027;aprovado
+Sufixo exige revisão;1;1;aprovado
+Alias configurado;DI1;DI1;aprovado
+Alias sem vencimento por nome;0;0;aprovado
+Alias inválido;alias_invalido;alias_invalido;aprovado
+Contínuo dólar com marcador;1;1;aprovado
+Contínuo DI com FUT;1;1;aprovado
+Contínuo WIN sufixado;1;1;aprovado
+IND falso positivo;possivel_falso_positivo;possivel_falso_positivo;aprovado
+IND falso positivo sem família;;;aprovado
+Desconhecido;desconhecido;desconhecido;aprovado
+Alias de índice dólar;DXY;DXY;aprovado
+Tesouro futuro sem equivalência com rendimento;TREASURY;TREASURY;aprovado
+Futuro Treasury prevalece no cálculo;futuro_treasury;futuro_treasury;aprovado
+Rendimento declarado;taxa_indicada;taxa_indicada;aprovado
+CFD de índice;CFD;CFD;aprovado
+ETF indicado;ETF_indicado;ETF_indicado;aprovado
+Sintético personalizado;personalizado_sintetico_indicado;personalizado_sintetico_indicado;aprovado
+Vencimento malformado segue para revisão;1;1;aprovado
+Vencimento malformado sem mês;0;0;aprovado
+Família DDI;DDI;DDI;aprovado
+Família OC1;OC1;OC1;aprovado
+Família FRC;FRC;FRC;aprovado
+Futuro com vencimento tem prioridade máxima;3;3;aprovado
+Vencido fica fora da seleção automática;0;0;aprovado
+Mês de vencimento F;1;1;aprovado
+Mês de vencimento G;2;2;aprovado
+Mês de vencimento H;3;3;aprovado
+Mês de vencimento J;4;4;aprovado
+Mês de vencimento K;5;5;aprovado
+Mês de vencimento M;6;6;aprovado
+Mês de vencimento N;7;7;aprovado
+Mês de vencimento Q;8;8;aprovado
+Mês de vencimento U;9;9;aprovado
+Mês de vencimento V;10;10;aprovado
+Mês de vencimento X;11;11;aprovado
+Mês de vencimento Z;12;12;aprovado
+Mês I inexistente;0;0;aprovado
+Ano incompleto;0;0;aprovado
+Mês coincide;mes_coincide;mes_coincide;aprovado
+Calendário por data, não por 24 horas;1;1;aprovado
+Contrato ainda não vencido;nao_vencido;nao_vencido;aprovado
+Divergência de mês;divergente;divergente;aprovado
+Vencido no instante informado;vencido;vencido;aprovado
+Mês passado no código;vencido_mes_nome;vencido_mes_nome;aprovado
+Dia exato indisponível;0;0;aprovado
+Sem dia de vencimento no mês atual;indeterminado;indeterminado;aprovado
+Limite imediato;imediato;imediato;aprovado
+Início curto;curto;curto;aprovado
+Limite curto;curto;curto;aprovado
+Início médio;medio;medio;aprovado
+Início longo;longo;longo;aprovado
+Início muito longo;muito_longo;muito_longo;aprovado
+Bps em percentual;1;1;aprovado
+Bps em decimal;1;1;aprovado
+Taxa zero válida se confirmada;1;1;aprovado
+Unidade desconhecida bloqueia bps;0;0;aprovado
+PU bloqueia bps;0;0;aprovado
+EMPTY_VALUE bloqueia bps;0;0;aprovado
+Unidade reconhecida;2;2;aprovado
+Unidade não reconhecida;0;0;aprovado
+BID bitwise;1;1;aprovado
+ASK ausente;0;0;aprovado
+Cotação pura não é negócio;0;0;aprovado
+Negócio sem agressor pelo LAST;1;1;aprovado
+Negócio SELL conta mesmo sem alteração de LAST;1;1;aprovado
+Flag reservada não é negócio;0;0;aprovado
+Preço negativo pode ser observável;1;1;aprovado
+Sentinela de preço indisponível;0;0;aprovado
+BID zero em esvaziamento;0;0;aprovado
+ASK zero em esvaziamento;0;0;aprovado
+BID zero com alteração e lado oposto;1;1;aprovado
+LAST zero com evidência de negócio;1;1;aprovado
+Quantil vazio;0;0;aprovado
+Distribuição vazia;NA;NA;aprovado
+Todos os registros preservados;6;6;aprovado
+Cotações;2;2;aprovado
+Negócios com indicador da API;4;4;aprovado
+Negócios sem lado;2;2;aprovado
+Ambos os lados;1;1;aprovado
+BUY inclusivo;2;2;aprovado
+SELL inclusivo;1;1;aprovado
+Alterações com volume real;1;1;aprovado
+Timestamps iguais preservados;2;2;aprovado
+Registros iguais preservados;1;1;aprovado
+Timestamp fora de ordem;1;1;aprovado
+Desordem limita medição de duplicidades;1;1;aprovado
+Quantis completos;1;1;aprovado
+Mediana de intervalos 0,0,20,40;10;10;aprovado
+P95 nearest rank;40;40;aprovado
+Intervalo máximo;40;40;aprovado
+Histórico parcialmente recuperado;parcial;parcial;aprovado
+Histórico sem transferência;inconclusivo;inconclusivo;aprovado
+Histórico sem registros retornados;sem_registros_retornados;sem_registros_retornados;aprovado
+Janela indisponível;indisponivel;indisponivel;aprovado
+Book vazio;0;0;aprovado
+Book vazio sem níveis;0;0;aprovado
+Book inválido e ordem a mercado sem preço;0;0;aprovado
+Preço inválido contado;1;1;aprovado
+Ordem a mercado contada;1;1;aprovado
+Book válido;1;1;aprovado
+Spread do book;1;1;aprovado
+Snapshot igual;1;1;aprovado
+Alteração somente de volume;0;0;aprovado
+Sem dados conclusivos;U;U;aprovado
+Cotação completa;A;A;aprovado
+Cotação sem agressões mantém qualidade geral parcial;B;B;aprovado
+Sem negócios em amostra representativa;D;D;aprovado
+Inscrição indisponível;N;N;aprovado
+Quatro capacidades completas;A;A;aprovado
+Fora do horário, apesar dos dados;U;U;aprovado
+Falha na amostra limita classificação histórica;U;U;aprovado
+CSV sem escape;normal;normal;aprovado
+CSV ponto e vírgula;"""a;b""";"""a;b""";aprovado
+CSV aspas duplicadas;"""a""""b""";"""a""""b""";aprovado
+CSV quebra de linha;"""a
+b""";"""a
+b""";aprovado
+Decimal com ponto;13.25;13.25;aprovado
+Datas determinísticas;2026-12-17T13:45:01;2026-12-17T13:45:01;aprovado
+Data indisponível;NA;NA;aprovado
+JSON caracteres de controle;"""a\u000ab\""c""";"""a\u000ab\""c""";aprovado
+Identidade da corretora preserva distinção após sanitizar;1;1;aprovado
+Caminho sem separador injetado;1;1;aprovado
+Resultados sintéticos isolados;1;1;aprovado
+Arquivo de exportação aberto;1;1;aprovado
+Escrita UTF-8;1;1;aprovado
+Leitura UTF-8 round trip;"""cotação;juros""";"""cotação;juros""";aprovado
+Arquivo ausente não obtém handle;1;1;aprovado
+Código de erro preservado;1;1;aprovado

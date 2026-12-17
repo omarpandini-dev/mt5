@@ -1,0 +1,8 @@
+﻿Clear build 6410, teste portatil sem conta
+08:01:03.809 script IFP_DeterministicTests (EURUSD,M1) loaded successfully
+08:06:03.829 script IFP_DeterministicTests (EURUSD,M1) closes terminal with code 0
+08:06:03.829 script IFP_DeterministicTests (EURUSD,M1) removed
+Clear build 6410, tentativa com Strategy Tester
+08:04:56.922 tester not started because the account is not specified
+08:04:58.479 shutdown with -1000012353 (tester not started because the account is not specified)
+Nenhum CSV de resultado encontrado nessas tentativas.

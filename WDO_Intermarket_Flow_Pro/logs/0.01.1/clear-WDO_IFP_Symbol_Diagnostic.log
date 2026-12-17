@@ -1,0 +1,52 @@
+﻿
+
+diagnostics\WDO_IFP_Symbol_Diagnostic.mq5 : information: compiling diagnostics\WDO_IFP_Symbol_Diagnostic.mq5
+diagnostics\WDO_IFP_Symbol_Diagnostic.mq5 : information: including include\IFP_SymbolReports.mqh
+include\IFP_SymbolReports.mqh : information: including include\IFP_QualityAssessment.mqh
+include\IFP_QualityAssessment.mqh : information: including include\IFP_TickDiagnostics.mqh
+include\IFP_TickDiagnostics.mqh : information: including include\IFP_TimeDiagnostics.mqh
+include\IFP_TimeDiagnostics.mqh : information: including include\IFP_SymbolDiscovery.mqh
+include\IFP_SymbolDiscovery.mqh : information: including include\IFP_InterestRateUtils.mqh
+include\IFP_InterestRateUtils.mqh : information: including include\IFP_Config.mqh
+include\IFP_Config.mqh : information: including include\IFP_Types.mqh
+include\IFP_SymbolDiscovery.mqh : information: including include\IFP_Logger.mqh
+include\IFP_Logger.mqh : information: including include\IFP_CsvExporter.mqh
+include\IFP_TimeDiagnostics.mqh : information: including include\IFP_ReportGenerator.mqh
+include\IFP_ReportGenerator.mqh : information: including include\IFP_ExportPaths.mqh
+ : information: generating code
+ : information: generating code 3%
+ : information: generating code 6%
+ : information: generating code 9%
+ : information: generating code 12%
+ : information: generating code 15%
+ : information: generating code 18%
+ : information: generating code 21%
+ : information: generating code 24%
+ : information: generating code 27%
+ : information: generating code 30%
+ : information: generating code 33%
+ : information: generating code 36%
+ : information: generating code 39%
+ : information: generating code 42%
+ : information: generating code 45%
+ : information: generating code 48%
+ : information: generating code 51%
+ : information: generating code 54%
+ : information: generating code 57%
+ : information: generating code 60%
+ : information: generating code 63%
+ : information: generating code 66%
+ : information: generating code 69%
+ : information: generating code 72%
+ : information: generating code 75%
+ : information: generating code 78%
+ : information: generating code 81%
+ : information: generating code 84%
+ : information: generating code 87%
+ : information: generating code 90%
+ : information: generating code 93%
+ : information: generating code 95%
+ : information: generating code 100%
+ : information: code generated
+Result: 0 errors, 0 warnings, 6902 ms elapsed, cpu='X64 Regular'
+
