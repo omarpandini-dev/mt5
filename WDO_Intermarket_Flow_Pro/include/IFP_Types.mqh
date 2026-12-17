@@ -1,7 +1,7 @@
 #ifndef IFP_TYPES
 #define IFP_TYPES
-#define IFP_VERSION "0.01.1"
-#define IFP_SCHEMA "0.01.1"
+#define IFP_VERSION "0.01.2"
+#define IFP_SCHEMA "0.01.2"
 #define IFP_NA "NA"
 #define IFP_TICK_BLOCK 2048
 #define IFP_MAX_SYMBOLS 32
@@ -20,20 +20,23 @@ struct IFPMaturity
    string comparison, state, horizon;
    bool days_known;
    int days;
+   datetime last_trading_day, last_trading_calendar, financial_date;
+   string source, confidence, validation;
 };
 
 struct IFPAsset
 {
-   string name, description, path, exchange, kind;
-   bool selected, custom, expired, disabled, expiry_known;
-   long expiry;
+   string name, description, path, exchange, kind, identity, identity_evidence;
+   bool selected, custom, expired, disabled, expiry_known, expiry_read, calculation_known;
+   long expiry, calculation;
+   int expiry_error;
    IFPMatch match;
 };
 
 struct IFPQuote
 {
    MqlTick tick;
-   bool available, sync_known, synchronized;
+   bool available, sync_known, synchronized, selected_known, selected;
    int tick_error;
 };
 

@@ -4,11 +4,14 @@
 
 input group "Configuração comum"
 input bool InpCommonFiles=false;
-input string InpAliases=""; // ALIAS=FAMILIA, separado por ;
+input string InpAliases=""; // ALIAS=FAMILIA ou ALIAS=DI1F27, separado por ;
 input string InpPrefixes="B3.,BMFBOVESPA.,BMF.,B3:,BMF:,#,@";
 input string InpSymbols=""; // nomes exatos, separados por vírgula
 input string InpConfirmedUnits=""; // SIMBOLO=percentual|decimal|PU|preco_futuro|outra
 input string InpUnitEvidence=""; // referência de validação deste feed
+input string InpConfirmedFamilyUnits=""; // CORRETORA|SERVIDOR|FAMILIA=RATE_PERCENT
+input string InpDI1Calendar=""; // AAAA-MM=AAAA-MM-DD|AAAA-MM-DD (última negociação e vencimento)
+input string InpDI1CalendarEvidence=""; // referência do calendário oficial conferido
 input int InpImmediateDays=92;
 input int InpShortDays=365;
 input int InpMediumDays=1095;

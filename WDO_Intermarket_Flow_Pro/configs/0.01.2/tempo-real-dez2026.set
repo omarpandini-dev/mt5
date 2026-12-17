@@ -1,0 +1,17 @@
+InpCommonFiles=false
+InpSymbols=WDOF27,DOLF27,WING27,DI1F27,DI1J27,DI1N27,DI1F28,DI1F29,DI1F31,DI1F33,DDIJ27,FRCJ27
+InpConfirmedUnits=
+InpConfirmedFamilyUnits=
+InpUnitEvidence=
+InpDI1Calendar=2027-01=2026-12-30|2027-01-04;2027-04=2027-03-31|2027-04-01;2027-07=2027-06-30|2027-07-01
+InpDI1CalendarEvidence=https://www.b3.com.br/pt_br/solucoes/plataformas/puma-trading-system/para-participantes-e-traders/calendario-de-negociacao/vencimentos/calendario-de-vencimentos-de-contratos-financeiros/
+InpTimerMs=250
+InpDurationMinutes=15
+InpRealtimeSymbols=12
+InpBookSymbols=6
+InpTimerBudgetMs=35
+InpTickQueriesPerTimer=2
+InpMaxBacklogSeconds=30
+InpRawTicksPerSymbol=0
+InpRawBookSnapshotsPerSymbol=0
+InpRawBookLevels=32

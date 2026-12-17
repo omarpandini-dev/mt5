@@ -1,6 +1,6 @@
 ﻿#property strict
 #property description "Testes determinísticos do IFP. Exportação isolada de diagnósticos de mercado."
-#property description "WDO Intermarket Flow Pro 0.01.1"
+#property description "WDO Intermarket Flow Pro 0.01.2"
 
 #include "../include/IFP_SymbolReports.mqh"
 #include "../include/IFP_BookDiagnostics.mqh"
@@ -423,6 +423,160 @@ void ExportPathTests()
        StringFind(ReadExport(failed_run.RelativePath(),"run_manifest.json"),"\"state\":\"falha_exportacao\"")>=0);
 }
 
+void IdentifyFixture(IFPAsset &asset,const string name,const string description,const string path,
+                     const string exchange,const ENUM_SYMBOL_CALC_MODE calculation,const string aliases="")
+{
+   ZeroMemory(asset);
+   asset.name=name;
+   asset.description=description;
+   asset.path=path;
+   asset.exchange=exchange;
+   asset.calculation_known=true;
+   asset.calculation=calculation;
+   IFPClassify(name,aliases,"B3.",asset.match);
+   IFPApplyDescriptionHint(description,asset.match);
+   asset.kind=IFPInstrument(calculation,true,false,description,asset.match.family);
+   IFPResolveIdentity(asset);
+}
+
+void InventoryRegressionTests()
+{
+   IFPAsset asset;
+   string funds[]={"KNDI11","LRDI11","GLDI11","BODI11","CPDI11"};
+   for(int i=0;i<ArraySize(funds);i++)
+   {
+      IdentifyFixture(asset,funds[i],"Fundo listado","BOVESPA\\A VISTA\\"+funds[i],"BVMF",SYMBOL_CALC_MODE_EXCH_STOCKS);
+      Yes(funds[i]+" auditado fora da curva",true,asset.identity=="falso_positivo" &&
+          asset.match.family=="" && !IFPCurveEligible(asset));
+   }
+   IdentifyFixture(asset,"FUNDO11","ETF de referência IBOVESPA","BOVESPA\\A VISTA","BVMF",SYMBOL_CALC_MODE_EXCH_STOCKS);
+   Yes("Descrição com IBOV gera apenas indício",true,asset.identity=="revisao" && asset.match.hint=="IBOV" &&
+       asset.match.family=="");
+   IdentifyFixture(asset,"DI1F27","DI DE 1 DIA","BMF\\DI1F27","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES);
+   Yes("Código DI1 e metadados confirmam contrato para a curva",true,IFPCurveEligible(asset));
+   IFPAsset valid=asset;
+   IdentifyFixture(asset,"DI1F27","Ativo à vista","BOVESPA\\A VISTA","BVMF",SYMBOL_CALC_MODE_EXCH_STOCKS);
+   Yes("Código exato e modo à vista conflitantes",true,asset.identity=="falso_positivo" && !IFPCurveEligible(asset));
+   IdentifyFixture(asset,"DI1F27","Future","CME\\DI1F27","CME",SYMBOL_CALC_MODE_EXCH_FUTURES);
+   Yes("Mesmo código em outra bolsa exige revisão",true,asset.identity=="revisao" && !IFPCurveEligible(asset));
+   IdentifyFixture(asset,"DI1F2A","DI DE 1 DIA","BMF","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES);
+   Yes("Código de DI incompleto fica fora da curva",true,asset.identity=="revisao" && !IFPCurveEligible(asset));
+   IdentifyFixture(asset,"DI1@N","DI DE 1 DIA","BMF\\SERIES CONTINUAS","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES);
+   Yes("DI contínuo tem classificação própria",true,asset.identity=="continuo" && !IFPCurveEligible(asset));
+   IdentifyFixture(asset,"DI1F27","DI DE 1 DIA","BMF\\SERIES CONTINUAS","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES);
+   Yes("Caminho de série contínua prevalece sobre o código",true,asset.identity=="continuo" && !IFPCurveEligible(asset));
+   IFPAsset rejected=asset;
+   IdentifyFixture(asset,"B3.DI1F27.r","DI DE 1 DIA","BMF","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES);
+   Yes("Sufixo novo exige revisão",true,asset.identity=="revisao" && !IFPCurveEligible(asset));
+   IdentifyFixture(asset,"B3.DI1F27.r","DI DE 1 DIA","BMF","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES,"B3.DI1F27.r=DI1");
+   Yes("Alias exato valida o sufixo com metadados",true,IFPCurveEligible(asset));
+   IdentifyFixture(asset,"JUROSJAN","DI DE 1 DIA","BMF","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES,"JUROSJAN=DI1F27");
+   Yes("Alias pode declarar o código DI1 completo",true,IFPCurveEligible(asset) && asset.match.year==2027);
+   IdentifyFixture(asset,"JUROSJAN","DI DE 1 DIA","BMF","BVMF",SYMBOL_CALC_MODE_EXCH_FUTURES,"JUROSJAN=DI1");
+   Yes("Alias sem mês não vira ponto da curva",true,!IFPCurveEligible(asset));
+
+   const datetime now=D'2026.12.17 19:34';
+   const datetime raw=D'2026.12.30 21:10:59';
+   IFPMaturity maturity;
+   IFPGetMaturity(0,0,0,now,maturity);
+   Yes("Ativo sem vencimento fica sem prazo e horizonte",true,!maturity.days_known && maturity.horizon==IFP_NA);
+   long sentinels[]={253402300799,LONG_MAX,LONG_MIN,2147483647,D'3000.12.31 23:59:59',D'2100.01.01'};
+   for(int i=0;i<ArraySize(sentinels);i++)
+   {
+      IFPGetMaturity(2027,1,(datetime)sentinels[i],now,maturity);
+      Yes("Sentinela ou data fora da faixa "+IFPInt(sentinels[i]),true,
+          !IFPValidContractDate(sentinels[i]) && !maturity.days_known && maturity.horizon==IFP_NA);
+   }
+   IFPGetDI1Maturity(2027,1,true,raw,now,"","",maturity);
+   Yes("Mês anterior sugere apenas último dia de negociação",true,
+       maturity.validation=="potencial_ultimo_dia_negociacao" && maturity.last_trading_day==D'2026.12.30' &&
+       maturity.comparison=="mes_anterior" && maturity.financial_date==0 && !maturity.days_known);
+   IFPGetDI1Maturity(2027,1,false,raw,now,"","",maturity);
+   Yes("Consulta de vencimento indisponível ignora valor residual",true,
+       maturity.last_trading_day==0 && maturity.financial_date==0 && maturity.validation=="data_indisponivel");
+   IFPGetDI1Maturity(2027,1,true,D'2027.01.04 10:30',now,"","",maturity);
+   Yes("Mês coincidente não supre calendário financeiro",true,
+       maturity.comparison=="mes_coincide" && !maturity.days_known && maturity.financial_date==0);
+   IFPGetDI1Maturity(2027,1,true,D'2026.11.30',now,"","",maturity);
+   Yes("Mês fora da convenção vira divergência real",true,maturity.validation=="servidor_diverge_mes_codigo" &&
+       !maturity.days_known && maturity.last_trading_day==0);
+   const string dates="2027-01=2026-12-30|2027-01-04";
+   IFPGetDI1Maturity(2027,1,true,raw,now,dates,"",maturity);
+   Yes("Datas sem fonte ficam sem validação financeira",true,maturity.financial_date==0 && !maturity.days_known);
+   IFPGetDI1Maturity(2027,1,true,raw,now,dates,"Calendário sintético",maturity);
+   Yes("Calendário distingue última negociação e vencimento financeiro",true,
+       maturity.financial_date==D'2027.01.04' && maturity.last_trading_calendar==D'2026.12.30' &&
+       maturity.validation=="servidor_coincide_ultimo_dia" && maturity.days_known && maturity.days==18);
+   IFPGetDI1Maturity(2027,1,true,D'2027.01.04 20:00',now,dates,"Calendário sintético",maturity);
+   Check("Timestamp pode coincidir com o próprio vencimento financeiro",
+         "servidor_coincide_vencimento_financeiro",maturity.validation);
+   IFPGetDI1Maturity(2027,1,true,D'2026.12.29 21:10',now,dates,"Calendário sintético",maturity);
+   Yes("Divergência oficial preserva os dois últimos dias",true,maturity.validation=="servidor_diverge_calendario" &&
+       maturity.last_trading_day==D'2026.12.29' && maturity.last_trading_calendar==D'2026.12.30');
+   IFPGetDI1Maturity(2027,1,true,raw,now,"2027-01=2026-12-30|2027-02-30","Calendário sintético",maturity);
+   Yes("Data de calendário inválida permanece NA",true,maturity.validation=="calendario_configurado_invalido" &&
+       !maturity.days_known && maturity.financial_date==0);
+
+   const string mapping="Clear|Servidor A|DI1=RATE_PERCENT;BTG|Servidor B|DI1=RATE_DECIMAL";
+   string configuration;
+   IFPUnit unit=IFPConfirmedUnit("DI1F27","DI1","Clear","Servidor A","",mapping,"Fonte sintética",configuration);
+   Yes("Unidade configurada por corretora, servidor e família",true,unit==UNIT_PERCENT &&
+       IFPBpsScale(unit)==100 && configuration=="corretora_servidor_familia");
+   N("Servidor distinto não herda configuração",UNIT_UNKNOWN,
+     IFPConfirmedUnit("DI1F27","DI1","Clear","Servidor B","",mapping,"Fonte sintética",configuration));
+   N("Corretora distinta não herda configuração",UNIT_UNKNOWN,
+     IFPConfirmedUnit("DI1F27","DI1","BTG","Servidor A","",mapping,"Fonte sintética",configuration));
+   N("Corretora pode confirmar escala diferente",UNIT_DECIMAL,
+     IFPConfirmedUnit("DI1F27","DI1","BTG","Servidor B","",mapping,"Fonte sintética",configuration));
+   unit=IFPConfirmedUnit("DI1F27","DI1","Clear","Servidor A","DI1F27=PU",mapping,"Fonte sintética",configuration);
+   Yes("Unidade de símbolo conserva precedência",true,unit==UNIT_PU && configuration=="simbolo_exato");
+   N("Configuração de unidade sem fonte não confirma",UNIT_UNKNOWN,
+     IFPConfirmedUnit("DI1F27","DI1","Clear","Servidor A","",mapping,"",configuration));
+   N("Perfil LAST e tick size do DI1 indicam unidade provável",UNIT_PERCENT,IFPProbableUnit("DI1",true,3,0.005,13.652));
+   N("Perfil incompatível mantém unidade provável indisponível",UNIT_UNKNOWN,IFPProbableUnit("DI1",true,2,0.05,13.652));
+   string other[]={"DDI","DAP","FRC","OC1"};
+   for(int i=0;i<ArraySize(other);i++)
+      Yes("DI1 não determina a unidade de "+other[i],true,
+          IFPProbableUnit(other[i],true,3,0.001,13.652)==UNIT_UNKNOWN &&
+          IFPConfirmedUnit(other[i]+"F27",other[i],"Clear","Servidor A","",mapping,"Fonte sintética",configuration)==UNIT_UNKNOWN);
+
+   IFPQuote quote={};
+   quote.selected_known=true;
+   Check("Snapshot de símbolo não selecionado","nao_selecionado",IFPQuoteStatus(quote));
+   quote.selected=true;
+   quote.sync_known=true;
+   Check("Snapshot selecionado sem sincronização","nao_sincronizado",IFPQuoteStatus(quote));
+   quote.tick_error=4304;
+   Check("4304 indica último tick desconhecido","ultimo_tick_desconhecido",IFPQuoteStatus(quote));
+   quote.tick_error=4303;
+   Check("Falha de consulta é identificada separadamente","falha_consulta_tick",IFPQuoteStatus(quote));
+   datetime day=D'2026.12.17', from=0, to=0;
+   Yes("00:00 até 00:00 sem avanço é ambíguo",false,IFPSessionInterval(day,0,0,from,to));
+   Yes("Grade de 24 horas preserva o avanço de dia",true,
+       IFPSessionInterval(day,0,86400,from,to) && IFPFullDaySession(from,to));
+   Yes("Sessão que cruza a meia-noite mantém limites",true,
+       IFPSessionInterval(day,75600,28800,from,to) && to==day+115200 && !IFPFullDaySession(from,to));
+
+   IFPRun run;
+   bool started=run.Start("teste_inventario",false,true);
+   int curve=run.Open("interest_rate_curve.csv",IFP_CURVE_HEADER);
+   valid.expiry=raw;
+   valid.expiry_known=true;
+   valid.expiry_read=true;
+   IFPTickStats stats={};
+   ZeroMemory(quote);
+   quote.available=true;
+   quote.tick.last=13.652;
+   IFPWriteCurve(run,curve,rejected,quote,now,"inventario","snapshot",stats,false,0);
+   IFPWriteCurve(run,curve,valid,quote,now,"inventario","snapshot",stats,false,0);
+   Yes("Exporta curva da regressão de inventário",true,started && curve!=INVALID_HANDLE && run.Finish("finalizado"));
+   string row=ReadExport(run.RelativePath(),"interest_rate_curve.csv",0,1);
+   Yes("Somente o contrato elegível é exportado",true,StringFind(row,";DI1F27;inventario;snapshot;")>0 &&
+       ReadExport(run.RelativePath(),"interest_rate_curve.csv",0,2)=="");
+   Yes("CSV conserva LAST e data do servidor com prazo financeiro NA",true,
+       StringFind(row,";2026-12-30T21:10:59;mes_anterior;indeterminado;NA;NA;0;0;13.652;")>0);
+}
+
 void OnStart()
 {
    string id;
@@ -438,6 +592,7 @@ void OnStart()
    BookAndQualityTests();
    ExportTests();
    ExportPathTests();
+   InventoryRegressionTests();
    string summary="executados="+IFPInt(executed)+";aprovados="+IFPInt(executed-failures)+";reprovados="+IFPInt(failures);
    ResetLastError();
    FileFlush(results);

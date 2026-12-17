@@ -61,6 +61,8 @@ private:
                   ",\"requested_symbols\":"+IFPJson(InpSymbols)+
                   ",\"aliases\":"+IFPJson(InpAliases)+",\"prefixes\":"+IFPJson(InpPrefixes)+
                   ",\"confirmed_units\":"+IFPJson(InpConfirmedUnits)+",\"unit_evidence\":"+IFPJson(InpUnitEvidence)+
+                  ",\"confirmed_family_units\":"+IFPJson(InpConfirmedFamilyUnits)+
+                  ",\"di1_calendar\":"+IFPJson(InpDI1Calendar)+",\"di1_calendar_evidence\":"+IFPJson(InpDI1CalendarEvidence)+
                   ",\"min_samples\":"+IFPInt(InpMinSamples)+",\"min_depth\":"+IFPInt(InpMinBookDepth)+
                   ",\"min_book_events\":"+IFPInt(InpMinBookEvents)+",\"min_book_changes\":"+IFPInt(InpMinBookChanges)+
                   ",\"idle_seconds\":"+IFPInt(InpIdleSeconds)+
@@ -88,6 +90,8 @@ public:
    IFPLogger log;
    IFPRun() { m_count=0; m_flags=0; m_summary=INVALID_HANDLE; m_failed=false; m_reserved=false; }
    string RelativePath() const { return m_path; }
+   string Broker() const { return m_broker; }
+   string Server() const { return m_server; }
    bool ExportOK() const { return m_reserved && !m_failed; }
    int Open(const string filename,const string header="")
    {

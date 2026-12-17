@@ -40,20 +40,23 @@ try {
     $legacy = 'id_Clear_ABCD\id_Servidor_EF01\simbolos_1797534445_123_100_234_0'
     $clear = 'CLEAR-0123456789ABCDEF\20261217_190725_2222222222222222'
     $btg = 'BTG-ABCDEF0123456789\20261217_190725_2222222222222222'
+    $current = 'CLEAR-0123456789ABCDEF\20261217_190725_6666666666666666'
     $running = 'CLEAR-0123456789ABCDEF\20261217_190725_3333333333333333'
     $failed = 'BTG-ABCDEF0123456789\20261217_190725_4444444444444444'
     Assert 'Pasta de mercado ausente' (@(& $import -PastaDeArquivos $files).Count -eq 0)
     New-Package $legacy '0.01' 'finalizado' @('run_manifest.json','symbols_inventory.csv')
     New-Package $clear '0.01.1' 'finalizado' $required
     New-Package $btg '0.01.1' 'finalizado' $required
+    New-Package $current '0.01.2' 'finalizado' $required
     New-Package $running '0.01.1' 'em_execucao' $required
     New-Package $failed '0.01.1' 'falha_exportacao' $required
     $imported = @(& $import -PastaDeArquivos $files)
     $reports = Join-Path $fixture 'reports'
     Assert 'Estrutura legada 0.01' ($imported -ccontains (Join-Path $reports $legacy))
     Assert 'Estrutura compacta 0.01.1 e isolamento Clear/BTG' (
-        $imported.Count -eq 3 -and $imported -ccontains (Join-Path $reports $clear) -and
+        $imported.Count -eq 4 -and $imported -ccontains (Join-Path $reports $clear) -and
         $imported -ccontains (Join-Path $reports $btg))
+    Assert 'Estrutura e esquema 0.01.2' ($imported -ccontains (Join-Path $reports $current))
     Assert 'Execucoes ativas e falhas de exportacao excluidas' (
         -not (Test-Path -LiteralPath (Join-Path $reports $running)) -and
         -not (Test-Path -LiteralPath (Join-Path $reports $failed)))

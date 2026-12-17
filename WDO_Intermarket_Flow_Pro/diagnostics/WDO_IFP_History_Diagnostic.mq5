@@ -1,6 +1,6 @@
 ﻿#property strict
 #property script_show_inputs
-#property description "WDO Intermarket Flow Pro 0.01.1"
+#property description "WDO Intermarket Flow Pro 0.01.2"
 #property description "Diagnóstico histórico limitado por registros e por consultas."
 
 #include "../include/IFP_SymbolReports.mqh"
@@ -110,14 +110,15 @@ void OnStart()
       IFPGetQuote(asset.name,quote);
       IFPQuote snapshot=quote;
       IFPReadClock(clock);
-      IFPWriteTime(run,time,asset.name,"snapshot_antes_historico",snapshot,clock);
+      IFPWriteTime(run,time,asset,"snapshot_antes_historico",snapshot,clock);
+      bool di1=asset.match.family=="DI1";
       IFPWindow windows[6];
       int count=0;
       if(InpLast5) IFPTimeWindow("ultimos_5_min",reference,5,windows[count++]);
       if(InpLast15) IFPTimeWindow("ultimos_15_min",reference,15,windows[count++]);
       if(InpLast60) IFPTimeWindow("ultimos_60_min",reference,60,windows[count++]);
-      if(InpCurrentSession) IFPSessionWindow(asset.name,reference,false,windows[count++]);
-      if(InpPreviousSession) IFPSessionWindow(asset.name,reference,true,windows[count++]);
+      if(InpCurrentSession) IFPSessionWindow(asset.name,reference,false,windows[count++],di1);
+      if(InpPreviousSession) IFPSessionWindow(asset.name,reference,true,windows[count++],di1);
       if(InpAdditionalMinutes>0)
          IFPTimeWindow("adicional",InpAdditionalEnd>0 ? InpAdditionalEnd : reference,InpAdditionalMinutes,windows[count++]);
       int probe=-1, probe_error=0;
@@ -131,7 +132,7 @@ void OnStart()
             run.log.Error("CopyTicks",asset.name,probe_error,"Sondagem do último tick.");
       }
       IFPSession session;
-      IFPFindSession(asset.name,reference,false,session);
+      IFPFindSession(asset.name,reference,false,session,di1);
       uint modes[]={COPY_TICKS_ALL,COPY_TICKS_INFO,COPY_TICKS_TRADE};
       for(int w=0;w<count && !IsStopped();w++)
       {

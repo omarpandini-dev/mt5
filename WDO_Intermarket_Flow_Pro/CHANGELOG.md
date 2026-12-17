@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.01.2 – Etapa 01.2
+
+- Inventário com confirmação de DI1 por código e metadados, auditoria de candidatos e falsos positivos e identificação de séries contínuas.
+- Curva restrita a futuros DI1 confirmados com mês identificado. Expiração bruta do servidor, último dia de negociação e vencimento financeiro passam a ter campos próprios.
+- Validação de datas e calendário explícito com fonte. Dias corridos e horizonte financeiro dependem de uma data oficial de vencimento.
+- Unidade provável de DI1 com evidência do snapshot, confirmação manual por símbolo ou por corretora, servidor e família e escala em bps apenas com evidência declarada.
+- Diagnóstico de seleção, sincronização, último tick e grades de sessão ambíguas. Esquema 0.01.2 com importação também dos pacotes 0.01 e 0.01.1.
+- Presets de dezembro de 2026 e 54 verificações MQL5 adicionais, com preservação das 168 anteriores.
+
 ## 0.01.1 – Etapa 01
 
 - Compactação do caminho de exportação para uma pasta estável por par corretora e servidor e uma pasta reservada por execução.

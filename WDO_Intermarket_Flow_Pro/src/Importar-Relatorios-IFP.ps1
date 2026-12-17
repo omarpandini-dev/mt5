@@ -12,14 +12,14 @@ $required = @{
     tempo_real = @('realtime_quality.csv','book_quality.csv','aggression_flags.csv','interest_rate_curve.csv','time_diagnostics.csv','asset_quality.csv')
 }
 
-function Import-Run($run, [string]$relative, [string]$schema) {
+function Import-Run($run, [string]$relative, [string[]]$schema) {
     $manifestFile = Join-Path $run.FullName 'run_manifest.json'
     if (-not (Test-Path -LiteralPath $manifestFile -PathType Leaf)) { return }
     $manifest = Get-Content -LiteralPath $manifestFile -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($manifest.state -in 'em_execucao','falha_exportacao' -or $manifest.run_id -cne $run.Name -or
-        $manifest.schema_version -ne $schema -or $manifest.kind -notin $required.Keys) { return }
+        $manifest.schema_version -notin $schema -or $manifest.kind -notin $required.Keys) { return }
 
-    if ($schema -eq '0.01.1') {
+    if ($manifest.schema_version -in '0.01.1','0.01.2') {
         if ($manifest.relative_path -cne ('WDO_IFP\mercado\' + $relative)) {
             throw "Caminho do manifesto divergente em $($run.FullName)."
         }
@@ -67,7 +67,7 @@ foreach ($broker in Get-ChildItem -LiteralPath $market -Directory) {
         $relative = Join-Path $broker.Name $child.Name
         if ($broker.Name -cmatch '^(CLEAR|BTG|MT5)-[A-F0-9]{16}$' -and
             $child.Name -cmatch '^[0-9]{8}_[0-9]{6}_[A-F0-9]{16}$') {
-            Import-Run $child $relative '0.01.1'
+            Import-Run $child $relative @('0.01.1','0.01.2')
         } else {
             foreach ($run in Get-ChildItem -LiteralPath $child.FullName -Directory) {
                 Import-Run $run (Join-Path $relative $run.Name) '0.01'

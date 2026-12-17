@@ -3,7 +3,7 @@ param([ValidateSet('Clear','BTG','Ambos')][string]$Terminal = 'Ambos')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$version = '0.01.1'
+$version = '0.01.2'
 $logs = Join-Path $root ('logs\' + $version)
 $installs = [ordered]@{
     Clear = 'C:\Program Files\Clear Investimentos MT5 Terminal\MetaEditor64.exe'

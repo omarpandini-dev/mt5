@@ -8,7 +8,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$version = '0.01.1'
+$version = '0.01.2'
 $release = Join-Path $root ('logs\' + $version)
 $origins = [ordered]@{
     Clear = 'C:\Program Files\Clear Investimentos MT5 Terminal'

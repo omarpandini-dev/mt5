@@ -62,6 +62,7 @@ void IFPClassify(const string original,const string aliases,const string prefixe
    if(family!="")
    {
       match.rule="alias_configurado";
+      if(IFPContractCode(family,"DI1",match.year,match.month)) family="DI1";
       if(IFPFamilyGroup(family)=="desconhecido")
       {
          match.review=true;
@@ -69,7 +70,7 @@ void IFPClassify(const string original,const string aliases,const string prefixe
          match.hint=family;
          return;
       }
-      IFPContractCode(token,family,match.year,match.month);
+      if(match.year==0) IFPContractCode(token,family,match.year,match.month);
    }
    else
    {
@@ -152,6 +153,79 @@ string IFPInstrument(const long calculation,const bool calc_known,const bool cus
    return "desconhecido";
 }
 
+bool IFPB3Exchange(const string exchange)
+{
+   string name=IFPUpper(IFPTrim(exchange));
+   return IFPExactIn("B3,BVMF,BMFBOVESPA,BMF",name) || StringFind(name,"B3 S.A.")==0;
+}
+
+void IFPApplyDescriptionHint(const string description,IFPMatch &match)
+{
+   if(match.family!="" || match.hint!="" || match.rule=="alias_invalido") return;
+   string label=IFPUpper(description);
+   if(StringFind(label,"IBOV")>=0) match.hint="IBOV";
+   else if(StringFind(label,"DI1")>=0) match.hint="DI1";
+   if(match.hint=="") return;
+   match.rule="indicio_descricao";
+   match.review=true;
+}
+
+void IFPResolveIdentity(IFPAsset &asset)
+{
+   string path=IFPUpper(asset.path);
+   string description=IFPUpper(asset.description);
+   string family=asset.match.family;
+   bool future=asset.kind=="futuro" || asset.kind=="futuro_treasury";
+   bool cash=StringFind(path,"A VISTA")>=0 || StringFind(path,"À VISTA")>=0;
+   bool incompatible=asset.calculation_known && !future;
+   bool di=family=="DI1" || asset.match.hint=="DI1";
+   asset.identity="revisao";
+   asset.identity_evidence="indicio_sem_confirmacao";
+   if(asset.match.continuous || (family!="" && StringFind(path,"CONTINU")>=0))
+   {
+      asset.identity="continuo";
+      asset.identity_evidence="serie_continua";
+      asset.match.continuous=true;
+   }
+   else if((di || (family!="" && asset.match.year>0)) && (cash || (incompatible && !asset.custom)))
+   {
+      asset.identity="falso_positivo";
+      asset.identity_evidence=cash ? "segmento_a_vista" : "modo_calculo_incompativel";
+   }
+   else if(di)
+   {
+      bool b3_path=StringFind(path,"BMF\\")==0 || StringFind(path,"B3\\")==0 ||
+                   StringFind(path,"BMFBOVESPA\\")==0;
+      bool di_description=StringFind(description,"DI DE 1 DIA")==0 ||
+                          StringFind(description,"TAXA MÉDIA DE DEPÓSITOS INTERFINANCEIROS")>=0 ||
+                          StringFind(description,"FUTURO DI1")==0;
+      bool venue=asset.exchange!="" ? IFPB3Exchange(asset.exchange) : (b3_path || di_description);
+      bool named=IFPValidContractMonth(asset.match.year,asset.match.month);
+      bool validated_name=!asset.match.review || asset.match.rule=="alias_configurado";
+      if(family=="DI1" && named && validated_name && future && venue && !asset.custom)
+      {
+         asset.identity="confirmado";
+         asset.identity_evidence=asset.match.rule=="alias_configurado" ? "alias_exato_e_metadados" :
+                                                                 "codigo_di1_e_metadados";
+      }
+      else if(!named) asset.identity_evidence="codigo_di1_sem_vencimento";
+      else if(!validated_name) asset.identity_evidence="prefixo_ou_sufixo_requer_alias";
+      else asset.identity_evidence="metadados_di1_insuficientes_ou_incompativeis";
+   }
+   else if(family!="" && !asset.match.review && !asset.custom)
+   {
+      asset.identity="confirmado";
+      asset.identity_evidence=asset.match.rule;
+   }
+   asset.match.review=asset.identity!="confirmado";
+}
+
+bool IFPCurveEligible(const IFPAsset &asset)
+{
+   return asset.identity=="confirmado" && asset.match.family=="DI1" && asset.kind=="futuro" &&
+          !asset.match.continuous && !asset.custom && IFPValidContractMonth(asset.match.year,asset.match.month);
+}
+
 int IFPDiscover(IFPAsset &assets[],const datetime now,IFPLogger &log)
 {
    int total=SymbolsTotal(false);
@@ -169,6 +243,8 @@ int IFPDiscover(IFPAsset &assets[],const datetime now,IFPLogger &log)
       IFPMatch match;
       IFPClassify(name,InpAliases,InpPrefixes,match);
       bool requested=IFPExactIn(InpSymbols,name);
+      string description=SymbolInfoString(name,SYMBOL_DESCRIPTION);
+      IFPApplyDescriptionHint(description,match);
       if(match.family=="" && !match.review && !requested) continue;
       if(ArrayResize(assets,used+1,128)!=used+1)
       {
@@ -178,27 +254,35 @@ int IFPDiscover(IFPAsset &assets[],const datetime now,IFPLogger &log)
       assets[used].name=name;
       assets[used].match=match;
       if(requested && match.family=="") assets[used].match.review=true;
-      assets[used].description=SymbolInfoString(name,SYMBOL_DESCRIPTION);
+      assets[used].description=description;
       assets[used].path=SymbolInfoString(name,SYMBOL_PATH);
       assets[used].exchange=SymbolInfoString(name,SYMBOL_EXCHANGE);
       long custom=0, selected=0, calculation=0, expiry=0, trade_mode=0;
       SymbolInfoInteger(name,SYMBOL_CUSTOM,custom);
       SymbolInfoInteger(name,SYMBOL_SELECT,selected);
       bool calculated=SymbolInfoInteger(name,SYMBOL_TRADE_CALC_MODE,calculation);
-      bool expiry_known=SymbolInfoInteger(name,SYMBOL_EXPIRATION_TIME,expiry) && expiry>0;
-      IFPMaturity maturity;
-      IFPGetMaturity(match.year,match.month,(datetime)expiry,now,maturity);
-      assets[used].expired=maturity.state=="vencido" || maturity.state=="vencido_mes_nome";
+      ResetLastError();
+      bool expiry_read=SymbolInfoInteger(name,SYMBOL_EXPIRATION_TIME,expiry);
+      assets[used].expiry_error=GetLastError();
+      bool expiry_known=expiry_read && IFPValidContractDate(expiry);
       assets[used].disabled=SymbolInfoInteger(name,SYMBOL_TRADE_MODE,trade_mode) &&
                             trade_mode==SYMBOL_TRADE_MODE_DISABLED;
       assets[used].custom=custom!=0;
       assets[used].selected=selected!=0;
       assets[used].expiry_known=expiry_known;
+      assets[used].expiry_read=expiry_read;
       assets[used].expiry=expiry;
+      assets[used].calculation=calculation;
+      assets[used].calculation_known=calculated;
       assets[used].kind=IFPInstrument(calculation,calculated,custom!=0,
                                       assets[used].description+" "+assets[used].path,match.family);
       if((match.family=="US02Y" || match.family=="US10Y") && assets[used].kind!="taxa_indicada")
          assets[used].match.review=true;
+      IFPResolveIdentity(assets[used]);
+      IFPMaturity maturity;
+      IFPGetMaturity(match.year,match.month,expiry_known ? (datetime)expiry : 0,now,maturity);
+      assets[used].expired=!assets[used].match.continuous &&
+                           (maturity.state=="vencido" || maturity.state=="vencido_mes_nome");
       used++;
    }
    if(IFPTrim(InpSymbols)!="")
@@ -268,7 +352,8 @@ void IFPChoose(const IFPAsset &assets[],const int limit,int &chosen[])
             if(taken[i] || assets[i].match.family!=families[f]) continue;
             int value=IFPRank(assets[i]);
             if(value==0 || value<rank) continue;
-            if(best<0 || value>rank || (assets[i].expiry>0 && assets[i].expiry<assets[best].expiry))
+            if(best<0 || value>rank || (assets[i].expiry_known &&
+               (!assets[best].expiry_known || assets[i].expiry<assets[best].expiry)))
             {
                best=i;
                rank=value;
@@ -310,13 +395,26 @@ void IFPUnselect(const string name,bool &owned,IFPLogger &log)
 
 void IFPGetQuote(const string name,IFPQuote &quote)
 {
-   ZeroMemory(quote.tick);
+   ZeroMemory(quote);
+   long selected=0;
+   quote.selected_known=SymbolInfoInteger(name,SYMBOL_SELECT,selected);
+   quote.selected=quote.selected_known && selected!=0;
+   if(quote.selected_known && !quote.selected) return;
    ResetLastError();
    quote.available=SymbolInfoTick(name,quote.tick) && (quote.tick.time>0 || quote.tick.time_msc>0);
    quote.tick_error=GetLastError();
-   long selected=0;
-   quote.sync_known=SymbolInfoInteger(name,SYMBOL_SELECT,selected) && selected!=0;
+   quote.sync_known=quote.selected;
    quote.synchronized=quote.sync_known && SymbolIsSynchronized(name);
+}
+
+string IFPQuoteStatus(const IFPQuote &quote)
+{
+   if((quote.selected_known && !quote.selected) || quote.tick_error==ERR_MARKET_NOT_SELECTED)
+      return "nao_selecionado";
+   if(quote.tick_error==ERR_MARKET_LASTTIME_UNKNOWN) return "ultimo_tick_desconhecido";
+   if(quote.tick_error!=0) return "falha_consulta_tick";
+   if(quote.sync_known && !quote.synchronized) return "nao_sincronizado";
+   return quote.available ? "snapshot_disponivel" : "snapshot_indisponivel";
 }
 #endif
 

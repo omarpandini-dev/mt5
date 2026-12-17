@@ -1,7 +1,7 @@
 ﻿#property strict
 #property description "Monitor diagnóstico multissímbolos sem negociação."
 
-#property description "WDO Intermarket Flow Pro 0.01.1"
+#property description "WDO Intermarket Flow Pro 0.01.2"
 #include "../include/IFP_SymbolReports.mqh"
 #include "../include/IFP_BookDiagnostics.mqh"
 
@@ -169,7 +169,7 @@ void WriteRealtime(IFPMonitor &monitor,const ulong finished,const string state)
    IFPReadClock(clock);
    datetime reference=IFPServerReference(clock);
    IFPSession session;
-   IFPFindSession(monitor.asset.name,reference,false,session);
+   IFPFindSession(monitor.asset.name,reference,false,session,monitor.asset.match.family=="DI1");
    string name=monitor.asset.name;
    string row=IFPCsvField(name);
    IFPField(row,IFPNum(seconds));
@@ -217,7 +217,7 @@ void WriteRealtime(IFPMonitor &monitor,const ulong finished,const string state)
    IFPField(row,session.status);
    IFPField(row,state);
    report.Row(realtime_csv,row);
-   IFPWriteTime(report,time_csv,name,"snapshot_final",final_quote,clock);
+   IFPWriteTime(report,time_csv,monitor.asset,"snapshot_final",final_quote,clock);
    monitor.book.Write(report,book_csv,name,seconds);
    bool incomplete=monitor.gaps>0 || monitor.failures>0 || monitor.sync_failures>0 ||
                    monitor.snapshot_failures>0 || monitor.next_ms<(ulong)monitor.last_watermark ||
@@ -309,10 +309,10 @@ int OnInit()
       }
       monitors[index].Snapshot(GetTickCount64());
       IFPSession session;
-      IFPFindSession(name,IFPServerReference(clock),false,session);
+      IFPFindSession(name,IFPServerReference(clock),false,session,monitors[index].asset.match.family=="DI1");
       monitors[index].first_session=session.status;
       IFPReadClock(clock);
-      IFPWriteTime(report,time_csv,name,"snapshot_inicial",monitors[index].quote,clock);
+      IFPWriteTime(report,time_csv,monitors[index].asset,"snapshot_inicial",monitors[index].quote,clock);
    }
    ResetLastError();
    if(monitor_count==0 || !EventSetMillisecondTimer(InpTimerMs))
