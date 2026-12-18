@@ -1,0 +1,166 @@
+﻿ETAPA 06.1 | WDO ABSORPTION ENGINE 1.09.1 | 18/12/2026 | horário UTC-03:00
+Cálculo matemático no MT5 isolado 5.0.0.6380, sem simulação financeira. A comparação usou a versão 1.09 restaurada do backup e a 1.09.1 no mesmo terminal.
+
+COMPILAÇÕES FINAIS
+2026-12-18 17:53:05 -03:00 | Clear 6410 | C:\Program Files\Clear Investimentos MT5 Terminal\MetaEditor64.exe | WDO_Absorption.mq5 | Result: 0 errors, 0 warnings, 4500 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO061-Clear\WDO_Absorption.ex5
+2026-12-18 17:50:21 -03:00 | Clear 6410 | C:\Program Files\Clear Investimentos MT5 Terminal\MetaEditor64.exe | tests/AbsorptionAuditoriaTestes.mq5 | Result: 0 errors, 0 warnings, 2979 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO061-Clear\tests\AbsorptionAuditoriaTestes.ex5
+2026-12-18 17:53:05 -03:00 | BTG 6380 | C:\Program Files\Banco BTG Pactual MetaTrader 5\MetaEditor64.exe | WDO_Absorption.mq5 | Result: 0 errors, 0 warnings, 4539 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO061-BTG\WDO_Absorption.ex5
+2026-12-18 17:50:21 -03:00 | BTG 6380 | C:\Program Files\Banco BTG Pactual MetaTrader 5\MetaEditor64.exe | tests/AbsorptionAuditoriaTestes.mq5 | Result: 0 errors, 0 warnings, 3024 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO061-BTG\tests\AbsorptionAuditoriaTestes.ex5
+Binário da Clear entregue | WDO_Absorption.ex5 | SHA-256 7EDCB89E0D77077662BA9BD250963DBBA21A6003D0D23293B039C834EA9C4934
+Binário da Clear entregue | tests/AbsorptionAuditoriaTestes.ex5 | SHA-256 1C6A0615BA579FAE02C3D75DDF0380E2A9C47C53B22A156F54C8EA9ECD251FC3
+
+PREGÃO DA 1.09 | relatório original local MQL5/logs/20261218.log, 17:21:15.482 | WDOF27 M1 ClearInvestimentos-DEMO
+60.507 negócios lidos e válidos; 0 perdas, pendências e provisórios; segmento 1, estabilizado até 17:21:12.729.
+47.962 avaliações, 47.951 elegíveis, 47.740 bloqueadas. 222 candidatos, 96 C/126 V, 32 respostas, 18 continuações e 172 expirações.
+#217/#218: interseção de 2.031 ms e seis IDs potenciais; motivo intermediário do rearme indisponível.
+#215: 3008/3020 = 99,60% do lado agressor num negócio e 11 horários de agressão. #220: intervalo [0,1]. #221: progresso 1 e excursão 2.
+#222: geração 14, janela 15s, BUY 31 SELL 1202 Delta −1171. O diário não fornece os desfechos reais complementares.
+
+REGRESSÃO DOS MOTORES E INDICADORES ANTERIORES
+Principal 351/360, incluindo absorção 65/65 na implementação refinada. Nove falhas de geometria da auditoria 05.1 em DPI 120; 17/17 cargas anteriores, incluindo as cinco da absorção.
+Rodada adicional de Delta a 9 pt e DPI 120: 16/16. A condição histórica a DPI 96 não foi reexecutada.
+Janelas distintas, volume, IDs e desfechos primários comparados também no adaptador dedicado abaixo.
+
+CS	0	17:33:35.818	Executar041	OF03 RESULTADO 28/28
+CS	0	17:33:35.818	Executar041	OF03.1 RESULTADO 49/49
+CS	0	17:33:35.819	Executar041	OF03.2 RESULTADO 72/72
+CS	0	17:33:35.819	Executar041	OF03.3 RESULTADO 102/102
+CS	0	17:33:35.820	Executar041	OF04 27 OK | registros futuros enfileirados não mudam o resultado calculado
+CS	0	17:33:35.820	Executar041	OF04 RESULTADO 51/51
+CS	0	17:33:36.029	Executar041	OF04 CARGAS 4/4
+CS	0	17:33:36.034	Executar041	OF04.1 INSPEÇÃO 308 px | fonte 11 | DPI 120 | fonte medida sim | preço 74 px | célula Delta -75.00 presente não
+CS	0	17:33:36.035	Executar041	OF04.1 RESULTADO 16/16
+CS	0	17:33:41.427	Executar051	OF05 RESULTADO 63/63
+CS	0	17:33:41.427	Executar051	OF05 CARGAS 4/4
+CS	0	17:33:41.428	Executar051	OF05.1 52 FALHOU | Layout em memória 280 px, 11 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 53 FALHOU | Layout em memória 308 px, 11 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 54 FALHOU | Layout em memória 360 px, 11 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 55 FALHOU | Layout em memória 420 px, 11 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 57 FALHOU | Layout em memória 280 px, 12 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 58 FALHOU | Layout em memória 308 px, 12 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 59 FALHOU | Layout em memória 360 px, 12 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 60 FALHOU | Layout em memória 420 px, 12 pt, quatro alturas/modos
+CS	0	17:33:41.428	Executar051	OF05.1 61 FALHOU | Layout em memória 600 px, 12 pt, quatro alturas/modos
+CS	0	17:33:41.465	Executar051	OF05.1 RESULTADO 54/63
+CS	0	17:33:41.465	Executar051	OF05.1 CARGAS 4/4
+CS	0	17:33:46.978	Executar041	OF03 RESULTADO 28/28
+CS	0	17:33:46.979	Executar041	OF03.1 RESULTADO 49/49
+CS	0	17:33:46.980	Executar041	OF03.2 RESULTADO 72/72
+CS	0	17:33:46.980	Executar041	OF03.3 RESULTADO 102/102
+CS	0	17:33:46.980	Executar041	OF04 27 OK | registros futuros enfileirados não mudam o resultado calculado
+CS	0	17:33:46.981	Executar041	OF04 RESULTADO 51/51
+CS	0	17:33:47.163	Executar041	OF04 CARGAS 4/4
+CS	0	17:33:47.168	Executar041	OF04.1 INSPEÇÃO 308 px | fonte 9 | DPI 120 | fonte medida sim | preço 59 px | célula Delta -75.00 presente não
+CS	0	17:33:47.169	Executar041	OF04.1 RESULTADO 16/16
+
+COMPARAÇÃO 1.09 RESTAURADA × 1.09.1
+Doze candidatos e uma linha de totais, idênticos na ordem de emissão. Cada linha de evento registra ID, geração, segmento, disponibilidade, duração, lados, faixa, fim, volume, Delta, VR, concentração, persistência, amplitude, progresso, estado e horário primário.
+Os casos de saturação com resultados complementares pendentes têm política explícita, testada separadamente. A comparação usa capacidade suficiente.
+
+OF061 COMP 1|1|1|1797422610499|10|1|2|11561|11561|11561|1797422609999|200.00000|200.00000|10.00000|100.00000|10|0|0|6|1797422614999
+OF061 COMP 2|1|1|1797422640499|10|2|1|11562|11562|11562|1797422639999|200.00000|-200.00000|10.00000|100.00000|10|0|0|4|1797422642999
+OF061 COMP 3|1|1|1797422670499|10|1|2|11563|11563|11563|1797422669999|200.00000|200.00000|10.00000|100.00000|10|0|0|3|1797422672999
+OF061 COMP 4|1|1|1797422700499|10|2|1|11561|11561|11561|1797422699999|200.00000|-200.00000|10.00000|100.00000|10|0|0|6|1797422704999
+OF061 COMP 5|1|1|1797422730499|10|1|2|11562|11562|11562|1797422729999|200.00000|200.00000|10.00000|100.00000|10|0|0|4|1797422732999
+OF061 COMP 6|1|1|1797422760499|10|2|1|11563|11563|11563|1797422759999|200.00000|-200.00000|10.00000|100.00000|10|0|0|3|1797422762999
+OF061 COMP 7|1|1|1797422790499|10|1|2|11561|11561|11561|1797422789999|200.00000|200.00000|10.00000|100.00000|10|0|0|6|1797422794999
+OF061 COMP 8|1|1|1797422820499|10|2|1|11562|11562|11562|1797422819999|200.00000|-200.00000|10.00000|100.00000|10|0|0|4|1797422822999
+OF061 COMP 9|1|1|1797422850499|10|1|2|11563|11563|11563|1797422849999|200.00000|200.00000|10.00000|100.00000|10|0|0|3|1797422852999
+OF061 COMP 10|1|1|1797422880499|10|2|1|11561|11561|11561|1797422879999|200.00000|-200.00000|10.00000|100.00000|10|0|0|6|1797422884999
+OF061 COMP 11|1|1|1797422910499|10|1|2|11562|11562|11562|1797422909999|200.00000|200.00000|10.00000|100.00000|10|0|0|4|1797422912999
+OF061 COMP 12|1|1|1797422940499|10|2|1|11563|11563|11563|1797422939999|200.00000|-200.00000|10.00000|100.00000|10|0|0|3|1797422942999
+OF061 COMP TOTAIS 6|6|4|4|4|36|24|0
+
+CARGAS DA 1.09 RESTAURADA
+CS	0	17:50:20.028	Ref109	OF06 CARGA 1000 preço único | OK | compra 1608.00 venda 992.00 Delta 616.00 | ID 1030 perdas 0 sobrescritas 0 eventos 1 | total 0.993 ms média 0.473 ms pico 0.481 ms P95≤0.481 P99≤0.481 | motor 23515640 B
+CS	0	17:50:20.037	Ref109	OF06 CARGA 10000 níveis variados | OK | compra 10600.00 venda 10000.00 Delta 600.00 | ID 10030 perdas 0 sobrescritas 0 eventos 1 | total 8.863 ms média 0.430 ms pico 0.516 ms P95≤0.516 P99≤0.516 | motor 23515640 B
+CS	0	17:50:20.120	Ref109	OF06 CARGA 50000 preço único | OK | compra 50600.00 venda 50000.00 Delta 600.00 | ID 50030 perdas 0 sobrescritas 30 eventos 1 | total 82.356 ms média 0.826 ms pico 1.299 ms P95≤1.299 P99≤1.299 | motor 23515640 B
+CS	0	17:50:20.229	Ref109	OF06 CARGA 100000 níveis variados | OK | compra 100600.00 venda 100000.00 Delta 600.00 | ID 100032 perdas 2 sobrescritas 0 eventos 1 | total 107.342 ms média 0.535 ms pico 1.322 ms P95≤1.000 P99≤1.322 | motor 23515640 B
+CS	0	17:50:20.242	Ref109	OF06 CARGA episódios OK | 60 C / 60 V | retidos 50 removidos 70 expirados 120 | total 12.837 ms média 0.074 ms pico 0.371 ms | 23035040 B
+CS	0	17:50:20.243	Ref109	OF06 CARGAS 5/5
+
+CARGAS DA 1.09.1. Repetição de 100 mil na suíte 06 em regressão, antes da auditoria 06.1:
+CS	0	17:50:30.262	Auditar061	OF06 CARGA 100000 níveis variados | OK | compra 100600.00 venda 100000.00 Delta 600.00 | ID 100032 perdas 2 sobrescritas 0 eventos 1 | total 129.458 ms média 0.645 ms pico 4.322 ms P95≤2.000 P99≤4.322 | motor 26989144 B
+Medições do bloco de auditoria 06.1:
+CS	0	17:50:30.279	Auditar061	OF06 CARGA 1000 preço único | OK | compra 1608.00 venda 992.00 Delta 616.00 | ID 1030 perdas 0 sobrescritas 0 eventos 1 | total 0.979 ms média 0.466 ms pico 0.474 ms P95≤0.474 P99≤0.474 | motor 26989144 B
+CS	0	17:50:30.289	Auditar061	OF06 CARGA 10000 níveis variados | OK | compra 10600.00 venda 10000.00 Delta 600.00 | ID 10030 perdas 0 sobrescritas 0 eventos 1 | total 8.505 ms média 0.413 ms pico 0.640 ms P95≤0.640 P99≤0.640 | motor 26989144 B
+CS	0	17:50:30.364	Auditar061	OF06 CARGA 50000 preço único | OK | compra 50600.00 venda 50000.00 Delta 600.00 | ID 50030 perdas 0 sobrescritas 30 eventos 1 | total 75.021 ms média 0.753 ms pico 1.231 ms P95≤1.231 P99≤1.231 | motor 26989144 B
+CS	0	17:50:30.503	Auditar061	OF06 CARGA 100000 níveis variados | OK | compra 100600.00 venda 100000.00 Delta 600.00 | ID 100032 perdas 2 sobrescritas 0 eventos 1 | total 137.375 ms média 0.682 ms pico 1.705 ms P95≤1.705 P99≤1.705 | motor 26989144 B
+CS	0	17:50:30.516	Auditar061	OF06 CARGA episódios OK | 60 C / 60 V | retidos 50 removidos 70 expirados 120 | total 12.356 ms média 0.071 ms pico 0.087 ms | 25826344 B
+
+NOVOS TESTES E CARGA ADICIONAL
+CS	0	17:50:30.274	Auditar061	OF061 01 OK | Primeiro toque contrário no deslocamento de 3000 ms
+CS	0	17:50:30.274	Auditar061	OF061 02 OK | Primeiro toque contrário no deslocamento de 8000 ms
+CS	0	17:50:30.274	Auditar061	OF061 03 OK | Primeiro toque contrário no deslocamento de 12000 ms
+CS	0	17:50:30.274	Auditar061	OF061 04 OK | Primeiro toque contrário no deslocamento de 25000 ms
+CS	0	17:50:30.274	Auditar061	OF061 05 OK | Primeiro toque contrário no deslocamento de 5000 ms
+CS	0	17:50:30.274	Auditar061	OF061 06 OK | Primeiro toque contrário no deslocamento de 30000 ms
+CS	0	17:50:30.275	Auditar061	OF061 07 OK | Continuação aos 4s permanece nos quatro horizontes após movimento contrário aos 12s
+CS	0	17:50:30.275	Auditar061	OF061 08 OK | Continuação entre 5s e 10s conserva expiração primária
+CS	0	17:50:30.275	Auditar061	OF061 09 OK | Horizonte de 30s permanece pendente um milissegundo antes do prazo
+CS	0	17:50:30.275	Auditar061	OF061 10 OK | Ausência coberta expira exatamente em 30s
+CS	0	17:50:30.275	Auditar061	OF061 11 OK | Duas barreiras no mesmo milissegundo, sem preço único de primeiro toque
+CS	0	17:50:30.275	Auditar061	OF061 12 OK | Duas barreiras no mesmo milissegundo, sem preço único de primeiro toque
+CS	0	17:50:30.275	Auditar061	OF061 13 OK | Um grupo sem cobertura estabilizada não decide o horizonte
+CS	0	17:50:30.275	Auditar061	OF061 14 OK | A prova de cobertura posterior disponibiliza o toque pelo seu timestamp original
+CS	0	17:50:30.275	Auditar061	OF061 15 OK | Um grupo além da fronteira no mesmo lote não altera formação nem antecipa desfecho
+CS	0	17:50:30.275	Auditar061	OF061 16 OK | Toque no lote da detecção é identificado após a prova
+CS	0	17:50:30.275	Auditar061	OF061 17 OK | Prazo primário legado configurável de 7s preservado, horizonte fixo de 5s expira
+CS	0	17:50:30.275	Auditar061	OF061 18 OK | Relógio local e fronteira sem prova não produzem expiração
+CS	0	17:50:30.275	Auditar061	OF061 19 OK | Lacuna antes do toque interrompe os pendentes
+CS	0	17:50:30.276	Auditar061	OF061 20 OK | Lacuna depois do toque preserva o primeiro desfecho e compromete só o trajeto maior
+CS	0	17:50:30.276	Auditar061	OF061 21 OK | Lacuna entre horizontes conserva expiração de 5s e interrompe 10/15/30
+CS	0	17:50:30.276	Auditar061	OF061 22 OK | Evidência aos 7s corrige só resultados que dependem desse intervalo
+CS	0	17:50:30.276	Auditar061	OF061 23 OK | Revisão retira categoria anterior e preserva identidade da coorte
+CS	0	17:50:30.276	Auditar061	OF061 24 OK | Evidência na formação altera a qualidade de todos os horizontes
+CS	0	17:50:30.276	Auditar061	OF061 25 OK | Evidência indisponível propaga a incerteza e conserva o desfecho original
+CS	0	17:50:30.276	Auditar061	OF061 26 OK | Fim de sessão antes do prazo tem interrupção explícita
+CS	0	17:50:30.276	Auditar061	OF061 27 OK | Alterar janela fecha o primário legado e mantém complementar com snapshot de 10s
+CS	0	17:50:30.276	Auditar061	OF061 28 OK | Nova geração tem janela de 15s e fronteira própria
+CS	0	17:50:30.276	Auditar061	OF061 29 OK | RESET conserva desfecho conhecido e fecha observação restante
+CS	0	17:50:30.276	Auditar061	OF061 30 OK | Expiração primária conserva bloqueio enquanto os filtros continuam válidos
+CS	0	17:50:30.276	Auditar061	OF061 31 OK | Novo impulso com sobreposição após rearme legítimo, apesar do horizonte longo pendente
+CS	0	17:50:30.276	Auditar061	OF061 32 OK | Ambos os candidatos permanecem individualmente identificados no mesmo candle
+CS	0	17:50:30.276	Auditar061	OF061 33 OK | #217 e #218 compartilham 2031 ms e seis IDs potenciais, no mesmo lado e preço
+CS	0	17:50:30.276	Auditar061	OF061 34 OK | A interseção integral de IDs independe de lado e preço, com faixas adjacentes separadas
+CS	0	17:50:30.277	Auditar061	OF061 35 OK | Saturação explícita preserva resultado complementar ainda pendente
+CS	0	17:50:30.277	Auditar061	OF061 36 OK | Slot volta a ser reutilizável após resolver os horizontes
+CS	0	17:50:30.277	Auditar061	OF061 37 OK | #215 preserva VR total e vendedor, 27 negócios, 26 horários, 11 horários de SELL e bloco de 3008
+CS	0	17:50:30.277	Auditar061	OF061 38 OK | Bloco e persistência coexistem no mesmo evento
+CS	0	17:50:30.277	Auditar061	OF061 39 OK | #220 aceita intervalo conservador [0,1] sem valor pontual
+CS	0	17:50:30.277	Auditar061	OF061 40 OK | Intervalo [0,2] atravessa o limiar e bloqueia aprovação
+CS	0	17:50:30.277	Auditar061	OF061 41 OK | #221 demonstra progresso de 1 tick e excursão favorável de 2 ticks
+CS	0	17:50:30.277	Auditar061	OF061 42 OK | #222 reproduz geração 14, janela 15s, Delta −1171, 19 horários e concentração de 61,40%
+CS	0	17:50:30.277	Auditar061	OF061 43 OK | Identidades dos 222 totais transcritos sem atribuir gerações aos registros reais
+CS	0	17:50:30.277	Auditar061	OF061 44 OK | Denominadores diferenciam 14,41% sobre a coorte e 64% entre desfechos direcionais
+CS	0	17:50:30.278	Auditar061	OF061 45 OK | Evento com desfecho primário conhecido ainda fica fora da coorte madura
+CS	0	17:50:30.278	Auditar061	OF061 46 OK | Com prova integral, o mesmo candidato entra na coorte madura comum
+CS	0	17:50:30.278	Auditar061	OF061 47 OK | Janelas, gerações e contextos separam candidatos e avaliações
+CS	0	17:50:30.278	Auditar061	OF061 48 OK | Retenção de gerações limitada e descarte contabilizado
+CS	0	17:50:30.278	Auditar061	OF061 49 OK | Buffers 0–14 mantêm sinais, dois lados, contagem, maior ID e desfecho primário
+CS	0	17:50:30.278	Auditar061	OF061 50 OK | Ausência de lado exige prova de cobertura para passar de EMPTY_VALUE a zero
+CS	0	17:50:30.278	Auditar061	OF061 51 OK | Interseção visual em memória, DPI 96, corpo 9
+CS	0	17:50:30.278	Auditar061	OF061 52 OK | Interseção visual em memória, DPI 96, corpo 11
+CS	0	17:50:30.278	Auditar061	OF061 53 OK | Interseção visual em memória, DPI 96, corpo 12
+CS	0	17:50:30.278	Auditar061	OF061 54 OK | Interseção visual em memória, DPI 120, corpo 9
+CS	0	17:50:30.278	Auditar061	OF061 55 OK | Interseção visual em memória, DPI 120, corpo 11
+CS	0	17:50:30.278	Auditar061	OF061 56 OK | Interseção visual em memória, DPI 120, corpo 12
+CS	0	17:50:30.278	Auditar061	OF061 57 OK | Interseção visual em memória, DPI 144, corpo 9
+CS	0	17:50:30.278	Auditar061	OF061 58 OK | Interseção visual em memória, DPI 144, corpo 11
+CS	0	17:50:30.278	Auditar061	OF061 59 OK | Interseção visual em memória, DPI 144, corpo 12
+CS	0	17:50:30.526	Auditar061	OF061 CARGA horizontes OK | 160 candidatos, 8 simultâneos, 24 retidos, 136 descartes | 5 gerações | total 9.369 ms média 0.052 ms pico 0.087 ms P95≤0.087 | observação média 0.001 pico 0.006 | 25759160 B
+CS	0	17:50:30.526	Auditar061	OF061 RESULTADO 59/59
+CS	0	17:50:30.526	Auditar061	OF061 CARGAS 6/6
+
+GEOMETRIA VISUAL | ensaios em memória com DPI 96, 120 e 144 e fontes 9, 11 e 12. Cliques, tooltips, zoom, scroll e sobreposição efetiva no gráfico continuam pendentes.
+LEITURA EXTERNA | às 17:52, o MT5 portátil carregou AbsorptionAuditoriaTestes em IBOV M1 e leu os parâmetros do .set. A execução ficou sem saída do script e sem retorno de CopyBuffer. A instância isolada foi encerrada. A verificação externa está pendente.
+
+INTEGRIDADE
+Backup 1.09 | 35 arquivos extraídos | SHA-256 97149F025F28DE94DFCF12DB52D0F0910FF9D85EA3B870D735941130E89D2909
+31 itens preexistentes conferidos SHA-256 contra a restauração após a implementação. Mudanças preexistentes restritas ao motor de absorção, fonte/binário do indicador e PROGRESSO.md.
+OrderFlow.mqh | SHA-256 antes e depois 75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981
+FlowAggregation.mqh | SHA-256 antes e depois 42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8
+DeltaCVD.mqh | SHA-256 antes e depois 15170E8006064D249D27DC78019A5E5C4DCBC3A7029CB833A1162C76077843D5
+WDO_Diagnostico.mq5 | SHA-256 antes e depois 1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132
+WDO_CVD_Delta.mq5 | SHA-256 antes e depois 556698C8F8F04EBB95EE830F6E835A67E7F43D336313CBBDD3FF2B41E69C2378
+Fonte restaurada AbsorptionEngine.mqh 1.09 | A371D9BE7B6739167C68396BADD54081246F25B3EA60263FFD0F10BC9A576791

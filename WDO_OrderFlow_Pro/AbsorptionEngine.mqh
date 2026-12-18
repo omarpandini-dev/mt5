@@ -112,20 +112,7 @@ struct SAbsMetricas
    SFlowTotals faixa,nivel;
    SRazaoFluxo dominancia,concentracao,maior_pct,maior_regiao_pct,por_tick,por_progresso;
    bool tem_faixa,tem_amplitude,tem_temporal,tem_liquido,tem_progresso,tem_exc_contraria,tem_persistencia,bloco;
-   ulong bloqueios,checados;
-  };
-struct SAbsEvento
-  {
-   long id,geracao;
-   string simbolo;
-   SAbsMetricas origem;
-   EstadoAbsorcao estado,resposta;
-   QualidadeAbsorcao qualidade;
-   EncerramentoAbsorcao motivo;
-   bool episodio,finalizado,tardia,evidencia_nd;
-   long estabilizada,disponivel,observado_ate,prazo,desfecho_msc,qualidade_msc;
-   datetime deteccao_local,desfecho_local,qualidade_local,visual_local;
-   ulong deteccao_ms,desfecho_ms,qualidade_ms;
+   ulong bloqueios,checados,adiados,sem_dado;
   };
 struct SAbsDados
   {
@@ -134,13 +121,21 @@ struct SAbsDados
    long candidatos_buy,candidatos_sell,respostas,continuacoes,indeterminadas,sem_desfecho,invalidados,encerrados;
    long tardias,evidencias_indisponiveis,evidencias_pre,evidencia_id,perda_evidencia_de,perda_evidencia_ate;
    long tardias_sem_evento,perdas_sem_faixa,fronteira,corte,geracao;
+   long geracoes_descartadas,contextos_descartados,revisados,relacionados;
    long bloqueios[AB_MOTIVOS];
-   int retidos,ativos;
+   int retidos,ativos,acompanhamentos;
    bool aguarda_corte;
   };
-struct SAbsPerformance { MedicaoFluxo ciclo,leitura,agregacao,avaliacao,eventos,evidencias; };
+struct SAbsPerformance { MedicaoFluxo ciclo,leitura,agregacao,avaliacao,eventos,evidencias,estatisticas,episodios; };
 struct SAbsRegistro { long msc,id,indice,grupo; LadoNegocio lado; bool valido; };
-struct SAbsGrupo { long msc,minimo,maximo; bool invalido,valido; };
+struct SAbsGrupo
+  {
+   long msc,minimo,maximo,id_de,id_ate,ciclo;
+   ulong recebido_ms;
+   int negocios;
+   double compra,venda;
+   bool invalido,valido;
+  };
 enum MarcaOcorrenciaAbs { AbAgressaoRegiao=1, AbHoraRegiao=2, AbHoraPrincipal=4 };
 struct SAbsOcorrencia { long pos; int marcas; };
 
@@ -201,6 +196,56 @@ void MetricasGruposAbs(SAbsMetricas &m,const SAbsGrupo &primeiro,const SAbsGrupo
    if(m.tem_progresso) m.por_progresso=RazaoFluxo(m.volume_agressor,MathMax(1,m.progresso_max));
   }
 
+#include "AbsorptionAudit.mqh"
+
+struct SAbsEvento
+  {
+   long id,geracao;
+   string simbolo;
+   SAbsMetricas origem;
+   SAbsConfig configuracao;
+   SAbsHorizonte horizontes[AB_SERIES_OBSERVACAO];
+   SAbsSobreposicao relacao;
+   long coorte,episodio_id,acompanhado_ate,lote_deteccao,rearme_msc;
+   ulong filtros_rearme,visual_ms,ultimo_recebido_ms;
+   AbRearmeMotivo rearme;
+   QualidadeAbsorcao qualidade_formacao;
+   int primario;
+   EstadoAbsorcao estado,resposta;
+   QualidadeAbsorcao qualidade;
+   EncerramentoAbsorcao motivo;
+   bool episodio,finalizado,tardia,evidencia_nd,teve_revisao;
+   long estabilizada,disponivel,observado_ate,prazo,desfecho_msc,qualidade_msc;
+   datetime deteccao_local,desfecho_local,qualidade_local,visual_local;
+   ulong deteccao_ms,desfecho_ms,qualidade_ms;
+  };
+struct SAbsBarra
+  {
+   int qtd,ultimo_slot;
+   long ultimo_id;
+   bool buy,sell;
+  };
+void ContarAbsBarra(SAbsBarra &b,int slot,const SAbsEvento &e)
+  {
+   b.qtd++;
+   if(e.origem.passivo==Comprador) b.buy=true; else b.sell=true;
+   if(e.id>b.ultimo_id) { b.ultimo_id=e.id; b.ultimo_slot=slot; }
+  }
+void ValoresAbsBarra(const SAbsBarra &b,const SAbsEvento &e,bool cobertura,double &valores[])
+  {
+   SAbsMetricas m=e.origem;
+   double zero=cobertura ? 0 : EMPTY_VALUE;
+   valores[0]=b.buy ? 1 : zero;
+   valores[1]=b.sell ? 1 : zero;
+   valores[2]=PrecoDoIndice(m.principal,m.janela.grade);
+   valores[3]=m.volume_agressor;
+   valores[4]=m.janela.totais.Delta(); valores[5]=m.janela.totais.DeltaPct().valor;
+   valores[6]=m.relativo.valor; valores[7]=m.concentracao.valor;
+   valores[8]=(double)m.amplitude; valores[9]=e.estado; valores[10]=e.qualidade;
+   valores[11]=b.qtd; valores[12]=(double)e.id; valores[13]=(double)e.disponivel;
+   valores[14]=cobertura ? 1 : EMPTY_VALUE;
+  }
+
 class CAbsorptionEngine
   {
 private:
@@ -213,6 +258,11 @@ private:
    SAbsRegistro registros[];
    SAbsGrupo grupos[];
    SAbsEvento eventos[];
+   int acompanhando[500],episodios[500],quant_acomp,quant_episodios;
+   SAbsEstatistica geral,por_janela[AB_JANELAS_ATIVAS];
+   SAbsGeracao geracoes[AB_GERACOES];
+   SAbsContexto contextos[AB_CONTEXTOS];
+   long contexto_atual,revisao_horizontes;
    SAbsOcorrencia correspondencias[];
    long registro_de,registro_fim,grupo_fim,descartado_ate,protegido_ate,protegido_segmento;
    long janela_avaliada,segmento_avaliado,proximo_evento,revisao,ultimo_publicado;
@@ -252,15 +302,21 @@ private:
          int novo=(int)(grupo_fim%AB_CAPTURA);
          ZeroMemory(grupos[novo]);
          grupos[novo].msc=ms;
+         grupos[novo].id_de=e.id;
          grupo_fim++;
         }
       r.grupo=grupo_fim-1;
       int g=(int)(r.grupo%AB_CAPTURA);
+      grupos[g].id_ate=e.id; grupos[g].ciclo=dados.ciclos;
+      grupos[g].recebido_ms=MathMax(grupos[g].recebido_ms,e.observado_ms);
       if(r.valido)
         {
          grupos[g].minimo=grupos[g].valido ? MathMin(grupos[g].minimo,r.indice) : r.indice;
          grupos[g].maximo=grupos[g].valido ? MathMax(grupos[g].maximo,r.indice) : r.indice;
          grupos[g].valido=true;
+         grupos[g].negocios++;
+         if(r.lado==Comprador) grupos[g].compra+=e.volume;
+         if(r.lado==Vendedor) grupos[g].venda+=e.volume;
         }
       else grupos[g].invalido=true;
       if(registro_fim-registro_de==AB_CAPTURA)
@@ -377,6 +433,183 @@ private:
       m.concentracao=RazaoFluxo(melhor,m.volume_agressor,100);
      }
 
+   int IndiceEstatistica() const { return cfg.IndiceJanela()-1; }
+
+   void AbrirGeracao(EncerramentoAbsorcao motivo,long msc,datetime local)
+     {
+      int i=(int)(dados.geracao%AB_GERACOES);
+      if(geracoes[i].id>0) dados.geracoes_descartadas++;
+      ZeroMemory(geracoes[i]);
+      geracoes[i].id=dados.geracao; geracoes[i].motivo=motivo;
+      geracoes[i].inicio=msc; geracoes[i].inicio_local=local;
+      geracoes[i].parametros=cfg;
+     }
+   long ContextoEstatistico(const SAbsMetricas &m)
+     {
+      long sessao=m.sessao.inicio;
+      long segmento=m.janela.qualidade.segmento;
+      int i=(int)(contexto_atual%AB_CONTEXTOS);
+      if(contextos[i].id==0 || contextos[i].geracao!=dados.geracao ||
+         contextos[i].sessao!=sessao || contextos[i].segmento!=segmento)
+        {
+         i=(int)(++contexto_atual%AB_CONTEXTOS);
+         if(contextos[i].id>0) dados.contextos_descartados++;
+         ZeroMemory(contextos[i]);
+         contextos[i].id=contexto_atual; contextos[i].geracao=dados.geracao;
+         contextos[i].sessao=sessao; contextos[i].segmento=segmento; contextos[i].janela=cfg.janela;
+        }
+      return contexto_atual;
+     }
+   void RegistrarAvaliacao(long coorte,ulong motivos,bool elegivel)
+     {
+      ulong antes=GetMicrosecondCount();
+      geral.Avaliar(elegivel,motivos);
+      por_janela[IndiceEstatistica()].Avaliar(elegivel,motivos);
+      geracoes[(int)(dados.geracao%AB_GERACOES)].estatistica.Avaliar(elegivel,motivos);
+      contextos[(int)(coorte%AB_CONTEXTOS)].estatistica.Avaliar(elegivel,motivos);
+      desempenho.estatisticas.Somar(GetMicrosecondCount()-antes);
+     }
+   void RegistrarCandidato(const SAbsEvento &e)
+     {
+      ulong antes=GetMicrosecondCount();
+      bool buy=e.origem.passivo==Comprador,rel=e.relacao.anterior>0;
+      geral.Candidato(buy,rel); por_janela[e.configuracao.IndiceJanela()-1].Candidato(buy,rel);
+      geracoes[(int)(e.geracao%AB_GERACOES)].estatistica.Candidato(buy,rel);
+      contextos[(int)(e.coorte%AB_CONTEXTOS)].estatistica.Candidato(buy,rel);
+      desempenho.estatisticas.Somar(GetMicrosecondCount()-antes);
+     }
+   void AlterarContagem(const SAbsEvento &e,int h,EstadoAbsorcao de,EstadoAbsorcao para)
+     {
+      if(h>=AB_HORIZONTES || de==para) return;
+      ulong antes=GetMicrosecondCount();
+      geral.Mover(h,de,para); por_janela[e.configuracao.IndiceJanela()-1].Mover(h,de,para);
+      int i=(int)(e.geracao%AB_GERACOES),j=(int)(e.coorte%AB_CONTEXTOS);
+      if(geracoes[i].id==e.geracao) geracoes[i].estatistica.Mover(h,de,para);
+      if(contextos[j].id==e.coorte) contextos[j].estatistica.Mover(h,de,para);
+      desempenho.estatisticas.Somar(GetMicrosecondCount()-antes);
+     }
+   int QuantHorizontes(const SAbsEvento &e) const
+     { return e.primario==AB_HORIZONTES ? AB_SERIES_OBSERVACAO : AB_HORIZONTES; }
+   void IniciarHorizontes(SAbsEvento &e)
+     {
+      e.primario=e.configuracao.observacao==AbsHorizontes[0] ? 0 : AB_HORIZONTES;
+      for(int h=0;h<QuantHorizontes(e);h++)
+        {
+         int segundos=h<AB_HORIZONTES ? AbsHorizontes[h] : e.configuracao.observacao;
+         e.horizontes[h].segundos=segundos;
+         e.horizontes[h].inicio=e.origem.janela.qualidade.ate;
+         e.horizontes[h].prazo=e.horizontes[h].inicio+(long)segundos*1000;
+         e.horizontes[h].metricas_ate=e.horizontes[h].inicio;
+         e.horizontes[h].estado=AbsCandidato;
+         e.horizontes[h].qualidade=AbsObservada;
+         e.horizontes[h].qualidade_metricas=AbsObservada;
+        }
+      e.acompanhado_ate=e.origem.janela.qualidade.ate;
+     }
+   void FixarResultado(SAbsEvento &e,int h,EstadoAbsorcao estado,long msc,datetime local,ulong agora)
+     {
+      if(!AbsResultadoPendente(e.horizontes[h])) return;
+      AlterarContagem(e,h,e.horizontes[h].estado,estado);
+      e.horizontes[h].estado=estado; e.horizontes[h].resultado=estado;
+      e.horizontes[h].fronteira=msc;
+      e.horizontes[h].decorrido_ms=msc>0 ? msc-e.horizontes[h].inicio : 0;
+      e.horizontes[h].disponibilizado_local=local; e.horizontes[h].disponibilizado_ms=agora;
+      revisao_horizontes++;
+     }
+   void ReverHorizonte(SAbsEvento &e,int h,QualidadeAbsorcao q,EncerramentoAbsorcao motivo,
+                       long msc,datetime local,ulong agora,bool resultado,bool formacao=false)
+     {
+      e.horizontes[h].metricas_fechadas=true;
+      e.horizontes[h].metricas_comprometidas=true;
+      if(e.horizontes[h].qualidade_metricas!=AbsEvidenciaND || q==AbsEvidenciaND)
+        { e.horizontes[h].qualidade_metricas=q; e.horizontes[h].motivo_metricas=motivo; }
+      e.horizontes[h].metricas_revisao_msc=msc; e.horizontes[h].metricas_revisao_local=local;
+      if(!resultado) return;
+      if(motivo==AbInclusao) e.horizontes[h].tardia=true;
+      if(q==AbsEvidenciaND) e.horizontes[h].evidencia_nd=true;
+      bool pendente=AbsResultadoPendente(e.horizontes[h]);
+      EstadoAbsorcao estado=(q==AbsInterrompida && pendente && !formacao) ? AbsEncerrado : AbsInvalidado;
+      if(q==AbsInterrompida && e.horizontes[h].estado==AbsEncerrado) estado=AbsEncerrado;
+      if(pendente) FixarResultado(e,h,estado,0,local,agora);
+      else
+        {
+         AlterarContagem(e,h,e.horizontes[h].estado,estado);
+         e.horizontes[h].estado=estado;
+        }
+      if(e.horizontes[h].qualidade!=AbsEvidenciaND || q==AbsEvidenciaND)
+        { e.horizontes[h].qualidade=q; e.horizontes[h].motivo=motivo; }
+      e.horizontes[h].qualidade_msc=msc; e.horizontes[h].revisado_local=local;
+      e.horizontes[h].revisado_ms=agora;
+      revisao_horizontes++;
+     }
+   bool PrecisaAcompanhar(const SAbsEvento &e) const
+     {
+      for(int h=0;h<QuantHorizontes(e);h++)
+         if(!e.horizontes[h].metricas_fechadas) return true;
+      return false;
+     }
+   bool ResultadoPendente(const SAbsEvento &e) const
+     {
+      for(int h=0;h<QuantHorizontes(e);h++)
+         if(AbsResultadoPendente(e.horizontes[h])) return true;
+      return false;
+     }
+   void CompactarAcompanhamentos()
+     {
+      for(int i=quant_acomp-1;i>=0;i--)
+         if(!PrecisaAcompanhar(eventos[acompanhando[i]]))
+            acompanhando[i]=acompanhando[--quant_acomp];
+      dados.acompanhamentos=quant_acomp;
+     }
+   void LiberarEpisodio(int pos,AbRearmeMotivo motivo,long msc,ulong filtros=0)
+     {
+      int slot=episodios[pos];
+      eventos[slot].episodio=false; eventos[slot].rearme=motivo;
+      eventos[slot].rearme_msc=msc; eventos[slot].filtros_rearme=filtros;
+      episodios[pos]=episodios[--quant_episodios];
+     }
+   void Relacionar(SAbsEvento &e)
+     {
+      ulong antes=GetMicrosecondCount();
+      int escolhido=-1;
+      long ultimo=e.origem.id_ultimo;
+      SAbsSobreposicao melhor={};
+      for(int i=0;i<dados.retidos;i++)
+        {
+         if(eventos[i].id==0 || eventos[i].simbolo!=e.simbolo ||
+            eventos[i].origem.sessao.inicio!=e.origem.sessao.inicio ||
+            eventos[i].origem.janela.qualidade.segmento!=e.origem.janela.qualidade.segmento) continue;
+         SAbsSobreposicao r={};
+         AbsIntersecao(eventos[i].origem,e.origem,r);
+         if(r.tempo_ms<=0 || (!r.faixas_sobrepostas && r.ids_potenciais==0)) continue;
+         if(escolhido<0 || (r.faixas_sobrepostas&&!melhor.faixas_sobrepostas) ||
+            (r.faixas_sobrepostas==melhor.faixas_sobrepostas && eventos[i].id>eventos[escolhido].id))
+           { escolhido=i; melhor=r; }
+        }
+      e.episodio_id=e.id;
+      if(escolhido>=0)
+        {
+         SAbsEvento anterior=eventos[escolhido];
+         melhor.anterior=anterior.id; melhor.episodio=anterior.episodio_id;
+         melhor.rearme=anterior.rearme; melhor.rearme_msc=anterior.rearme_msc;
+         melhor.filtros_rearme=anterior.filtros_rearme;
+         if(melhor.faixas_sobrepostas && melhor.mesmo_lado) e.episodio_id=melhor.episodio;
+         long a=Depois(e.origem.janela.qualidade.de_exclusivo),b=Depois(e.origem.janela.qualidade.ate);
+         melhor.novos_disponiveis=b-a==e.origem.janela.totais.negocios && ultimo>0;
+         if(melhor.novos_disponiveis)
+            for(long k=b-1;k>=a;k--)
+              {
+               SAbsRegistro r=registros[(int)(k%AB_CAPTURA)];
+               if(r.id<=anterior.origem.id_ultimo) break;
+               if(r.valido && r.lado==e.origem.agressor && r.indice>=e.origem.inferior && r.indice<=e.origem.superior)
+                  melhor.novos_regiao++;
+              }
+         e.relacao=melhor;
+         dados.relacionados++;
+        }
+      desempenho.episodios.Somar(GetMicrosecondCount()-antes);
+     }
+
    bool Pendente(const SAbsEvento &e) const { return e.id>0 && !e.finalizado; }
    void Desfecho(SAbsEvento &e,EstadoAbsorcao estado,long mercado,datetime local,ulong agora,
                  EncerramentoAbsorcao motivo=AbNenhum)
@@ -411,24 +644,49 @@ private:
       int afetados=0;
       for(int i=0;i<dados.retidos;i++)
         {
-         long fim=Pendente(eventos[i]) ? eventos[i].prazo : eventos[i].observado_ate;
          SAbsMetricas origem=eventos[i].origem;
-         bool referencia=(motivo==AbInclusao || motivo==AbSaltoEvidencias) &&
-            SobrepoeAbs(origem.referencia.primeiro_fim-(long)origem.janela.segundos*1000+1,
-                        origem.referencia.ultimo_fim,de,ate);
-         if(!referencia && !SobrepoeAbs(origem.janela.qualidade.de_exclusivo+1,
-                         MathMax(eventos[i].origem.janela.qualidade.ate,fim),de,ate)) continue;
-         Invalidar(eventos[i],qualidade,motivo,msc,local,agora);
-         afetados++;
+         long inicio=origem.janela.qualidade.de_exclusivo+1,fim=origem.janela.qualidade.ate;
+         bool formacao=SobrepoeAbs(inicio,fim,de,ate);
+         if(motivo==AbInclusao || motivo==AbSaltoEvidencias)
+            formacao|=SobrepoeAbs(origem.referencia.primeiro_fim-(long)origem.janela.segundos*1000+1,
+                                 origem.referencia.ultimo_fim,de,ate);
+         if(formacao && (eventos[i].qualidade_formacao!=AbsEvidenciaND || qualidade==AbsEvidenciaND))
+            eventos[i].qualidade_formacao=qualidade;
+         bool afetado=false;
+         for(int h=0;h<QuantHorizontes(eventos[i]);h++)
+           {
+            SAbsHorizonte horizonte=eventos[i].horizontes[h];
+            long prova=AbsResultadoPendente(horizonte) ? horizonte.prazo : horizonte.fronteira;
+            bool resultado=formacao || SobrepoeAbs(fim+1,prova,de,ate);
+            long metricas=horizonte.metricas_fechadas ? horizonte.metricas_ate : horizonte.prazo;
+            if(!resultado && !SobrepoeAbs(fim+1,metricas,de,ate)) continue;
+            ReverHorizonte(eventos[i],h,qualidade,motivo,msc,local,agora,resultado,formacao);
+            if(resultado && h==eventos[i].primario) Invalidar(eventos[i],qualidade,motivo,msc,local,agora);
+            afetado=true;
+           }
+         if(afetado)
+           {
+            if(!eventos[i].teve_revisao) dados.revisados++;
+            eventos[i].teve_revisao=true;
+            afetados++;
+           }
         }
+      if(afetados>0) CompactarAcompanhamentos();
       return afetados;
+     }
+   void InterromperEvento(SAbsEvento &e,EncerramentoAbsorcao motivo,long msc,datetime local,ulong agora)
+     {
+      for(int h=0;h<QuantHorizontes(e);h++)
+         if(!e.horizontes[h].metricas_fechadas)
+            ReverHorizonte(e,h,AbsInterrompida,motivo,msc,local,agora,AbsResultadoPendente(e.horizontes[h]));
+      if(Pendente(e)) Invalidar(e,AbsInterrompida,motivo,msc,local,agora);
      }
    void Interromper(EncerramentoAbsorcao motivo,datetime local,ulong agora)
      {
-      for(int i=0;i<dados.retidos;i++)
-         if(Pendente(eventos[i]))
-            Invalidar(eventos[i],AbsInterrompida,motivo,0,local,agora);
+      for(int i=0;i<quant_acomp;i++) InterromperEvento(eventos[acompanhando[i]],motivo,0,local,agora);
+      CompactarAcompanhamentos();
      }
+
    void Reancorar(long segmento,long ate)
      {
       alteracao_qualidade=true;
@@ -482,91 +740,168 @@ private:
       desempenho.evidencias.Somar(GetMicrosecondCount()-inicio);
      }
 
+   void CobrirHorizontes(SAbsEvento &e,long ate,datetime local,ulong agora)
+     {
+      for(int h=0;h<QuantHorizontes(e);h++)
+        {
+         if(e.horizontes[h].metricas_fechadas) continue;
+         long limite=MathMin(ate,e.horizontes[h].prazo);
+         e.horizontes[h].metricas_ate=MathMax(e.horizontes[h].metricas_ate,limite);
+         if(h==e.primario && Pendente(e)) e.observado_ate=e.horizontes[h].metricas_ate;
+         if(limite<e.horizontes[h].prazo) continue;
+         e.horizontes[h].metricas_fechadas=true;
+         if(AbsResultadoPendente(e.horizontes[h]))
+           {
+            FixarResultado(e,h,AbsSemDesfecho,limite,local,agora);
+            if(h==e.primario) Desfecho(e,AbsSemDesfecho,limite,local,agora);
+           }
+        }
+     }
+   void SomarGrupo(SAbsHorizonte &h,const SAbsGrupo &g,bool buy,long inferior,long superior,
+                   bool contrario,bool continuou)
+     {
+      h.minimo=h.tem_periodo ? MathMin(h.minimo,g.minimo) : g.minimo;
+      h.maximo=h.tem_periodo ? MathMax(h.maximo,g.maximo) : g.maximo;
+      h.tem_periodo=true; h.tem_ultimo=g.minimo==g.maximo; h.ultimo_preco=h.tem_ultimo ? g.minimo : 0;
+      h.negocios+=g.negocios; h.compra+=g.compra; h.venda+=g.venda;
+      h.exc_contraria=buy ? MathMax(0,inferior-h.minimo) : MathMax(0,h.maximo-superior);
+      h.exc_favoravel=buy ? MathMax(0,h.maximo-superior) : MathMax(0,inferior-h.minimo);
+      if(contrario && h.tempo_contrario==0) h.tempo_contrario=g.msc-h.inicio;
+      if(continuou && h.tempo_continuacao==0) h.tempo_continuacao=g.msc-h.inicio;
+     }
+   void ObservarGrupo(SAbsEvento &e,const SAbsGrupo &g,datetime local,ulong agora)
+     {
+      bool buy=e.origem.agressor==Comprador;
+      long inferior=e.origem.inferior,superior=e.origem.superior;
+      long limite_contrario=buy ? inferior-e.configuracao.contrario : superior+e.configuracao.contrario;
+      long limite_continuacao=buy ? superior+e.configuracao.rompimento : inferior-e.configuracao.rompimento;
+      bool contrario=buy ? g.minimo<=limite_contrario : g.maximo>=limite_contrario;
+      bool continuou=buy ? g.maximo>=limite_continuacao : g.minimo<=limite_continuacao;
+      EstadoAbsorcao desfecho=contrario && continuou ? AbsRespostaIndeterminada :
+                              (contrario ? AbsRespostaContraria : AbsContinuacao);
+      long extremo=(contrario==buy) ? g.minimo : g.maximo;
+      long limite=contrario ? limite_contrario : limite_continuacao;
+      for(int h=0;h<QuantHorizontes(e);h++)
+        {
+         if(e.horizontes[h].metricas_fechadas) continue;
+         SomarGrupo(e.horizontes[h],g,buy,inferior,superior,contrario,continuou);
+         if(!AbsResultadoPendente(e.horizontes[h]) || (!contrario && !continuou)) continue;
+         FixarResultado(e,h,desfecho,g.msc,local,agora);
+         e.horizontes[h].toque=g.msc; e.horizontes[h].primeiro_id=g.id_de; e.horizontes[h].ultimo_id=g.id_ate;
+         e.horizontes[h].mesmo_lote=g.ciclo==e.lote_deteccao;
+         e.horizontes[h].tem_preco=desfecho!=AbsRespostaIndeterminada && (g.minimo==g.maximo || extremo==limite);
+         if(e.horizontes[h].tem_preco) e.horizontes[h].preco=extremo;
+         if(h==e.primario)
+           {
+            e.observado_ate=g.msc;
+            Desfecho(e,desfecho,g.msc,local,agora);
+           }
+        }
+     }
+   void AcompanharEvento(SAbsEvento &e,const ContinuidadeFluxo &c,datetime local,ulong agora)
+     {
+      long de=e.acompanhado_ate,maior_prazo=MathMax(e.prazo,e.horizontes[AB_HORIZONTES-1].prazo);
+      long ate=MathMin(c.estabilizado_ate,MathMin(maior_prazo,e.origem.sessao.fim-1));
+      if(ate>de)
+        {
+         if(de+1<c.inicio_msc || de<descartado_ate)
+           {
+            InterromperEvento(e,AbBuffer,de+1,local,agora);
+            return;
+           }
+         long a=Depois(de),b=Depois(ate);
+         if(a<b)
+           {
+            long g0=registros[(int)(a%AB_CAPTURA)].grupo,g1=registros[(int)((b-1)%AB_CAPTURA)].grupo;
+            for(long g=g0;g<=g1;g++)
+              {
+               SAbsGrupo x=grupos[(int)(g%AB_CAPTURA)];
+               // Consolida prazos anteriores ao grupo. O grupo no prazo ainda faz parte do horizonte.
+               CobrirHorizontes(e,x.msc-1,local,agora);
+               if(x.invalido || !x.valido)
+                 {
+                  InterromperEvento(e,AbRegistroInvalido,x.msc,local,agora);
+                  return;
+                 }
+               ObservarGrupo(e,x,local,agora);
+              }
+           }
+         CobrirHorizontes(e,ate,local,agora);
+         e.acompanhado_ate=ate;
+        }
+      if(c.estabilizado_ate>=e.origem.sessao.fim)
+         InterromperEvento(e,AbMudancaSessao,0,local,agora);
+      else if(e.estado==AbsCandidato)
+        { e.estado=AbsEmObservacao; revisao++; dados.transicoes++; }
+     }
    void Responder(const ContinuidadeFluxo &c,bool confirmada,datetime local,ulong agora)
      {
-      if(dados.ativos==0 || !confirmada || dados.pendentes>0 || c.segmento!=dados.segmento) return;
+      if(quant_acomp==0 || !confirmada || dados.pendentes>0 || c.segmento!=dados.segmento) return;
       ulong inicio=GetMicrosecondCount();
-      for(int i=0;i<dados.retidos;i++)
+      for(int i=0;i<quant_acomp;i++)
         {
-         if(!Pendente(eventos[i])) continue;
-         long ate=MathMin(c.estabilizado_ate,MathMin(eventos[i].prazo,eventos[i].origem.sessao.fim-1));
-         long de=eventos[i].observado_ate;
-         if(ate>de)
+         int slot=acompanhando[i];
+         if(c.estabilizado_ate>eventos[slot].acompanhado_ate || eventos[slot].estado==AbsCandidato)
            {
-            if(de+1<c.inicio_msc || de<descartado_ate)
-              {
-               Invalidar(eventos[i],AbsInterrompida,AbBuffer,de+1,local,agora);
-               continue;
-              }
-            long a=Depois(de),b=Depois(ate);
-            if(a<b)
-              {
-               long g0=registros[(int)(a%AB_CAPTURA)].grupo,g1=registros[(int)((b-1)%AB_CAPTURA)].grupo;
-               for(long g=g0;g<=g1;g++)
-                 {
-                  SAbsGrupo x=grupos[(int)(g%AB_CAPTURA)];
-                  if(x.invalido || !x.valido)
-                    {
-                     Invalidar(eventos[i],AbsInterrompida,AbRegistroInvalido,x.msc,local,agora);
-                     break;
-                    }
-                  bool buy=eventos[i].origem.agressor==Comprador;
-                  long inferior=eventos[i].origem.inferior,superior=eventos[i].origem.superior;
-                  bool contrario=buy ? x.minimo<=inferior-cfg.contrario : x.maximo>=superior+cfg.contrario;
-                  bool continuou=buy ? x.maximo>=superior+cfg.rompimento : x.minimo<=inferior-cfg.rompimento;
-                  if(contrario || continuou)
-                    {
-                     eventos[i].observado_ate=x.msc;
-                     Desfecho(eventos[i],contrario && continuou ? AbsRespostaIndeterminada :
-                              (contrario ? AbsRespostaContraria : AbsContinuacao),x.msc,local,agora);
-                     break;
-                    }
-                 }
-              }
-            if(Pendente(eventos[i])) eventos[i].observado_ate=ate;
+            AcompanharEvento(eventos[slot],c,local,agora);
+            for(int h=0;h<QuantHorizontes(eventos[slot]);h++)
+               if(eventos[slot].horizontes[h].disponibilizado_ms==agora && eventos[slot].horizontes[h].fronteira_fonte==0)
+                  eventos[slot].horizontes[h].fronteira_fonte=c.estabilizado_ate;
            }
-         if(!Pendente(eventos[i])) continue;
-         if(ate>=eventos[i].prazo) Desfecho(eventos[i],AbsSemDesfecho,eventos[i].prazo,local,agora);
-         else if(c.estabilizado_ate>=eventos[i].origem.sessao.fim)
-            Invalidar(eventos[i],AbsInterrompida,AbMudancaSessao,0,local,agora);
-         else if(eventos[i].estado==AbsCandidato)
-           { eventos[i].estado=AbsEmObservacao; revisao++; dados.transicoes++; }
         }
+      CompactarAcompanhamentos();
       desempenho.eventos.Somar(GetMicrosecondCount()-inicio);
      }
 
    int Slot()
      {
-      if(dados.retidos<ArraySize(eventos)) return dados.retidos++;
+      if(dados.retidos<ArraySize(eventos))
+        {
+         int livre=dados.retidos++;
+         ZeroMemory(eventos[livre]);
+         return livre;
+        }
       int escolhido=-1;
       for(int i=0;i<dados.retidos;i++)
-         if(eventos[i].finalizado && !eventos[i].episodio &&
+         if(eventos[i].finalizado && !eventos[i].episodio && !ResultadoPendente(eventos[i]) &&
             (escolhido<0 || eventos[i].id<eventos[escolhido].id)) escolhido=i;
-      if(escolhido>=0) dados.removidos++;
+      if(escolhido>=0)
+        {
+         dados.removidos++;
+         for(int i=0;i<quant_acomp;i++) if(acompanhando[i]==escolhido)
+           { acompanhando[i]=acompanhando[--quant_acomp]; break; }
+        }
       return escolhido;
      }
-   void Detectar(SAbsMetricas &m,const ContinuidadeFluxo &c,long alvo,datetime local,ulong agora)
+   void Detectar(SAbsMetricas &m,const ContinuidadeFluxo &c,long coorte,long alvo,datetime local,ulong agora)
      {
-      for(int i=0;i<dados.retidos;i++)
+      ulong antes=GetMicrosecondCount();
+      for(int i=quant_episodios-1;i>=0;i--)
         {
-         if(!eventos[i].episodio || Pendente(eventos[i])) continue;
-         SAbsMetricas origem=eventos[i].origem;
-         bool mesmo=eventos[i].geracao==dados.geracao && origem.janela.qualidade.segmento==c.segmento &&
+         int slot=episodios[i];
+         if(Pendente(eventos[slot])) continue;
+         SAbsMetricas origem=eventos[slot].origem;
+         bool mesmo=eventos[slot].geracao==dados.geracao && origem.janela.qualidade.segmento==c.segmento &&
                     origem.sessao.inicio==m.sessao.inicio && origem.janela.segundos==m.janela.segundos;
-         bool fora_da_regiao=m.tem_amplitude && !
-                       SobrepoeAbs(origem.inferior,origem.superior,m.janela.totais.minimo,m.janela.totais.maximo);
-         bool recorte_observado=(m.bloqueios&(MascaraAbs(AbQualidade)|MascaraAbs(AbSessao)))==0;
-         if((m.sessao.inicio>0 && !mesmo) || (recorte_observado && (m.bloqueios!=0 || fora_da_regiao)))
-            eventos[i].episodio=false;
+         bool fora=m.tem_amplitude &&
+                   !SobrepoeAbs(origem.inferior,origem.superior,m.janela.totais.minimo,m.janela.totais.maximo);
+         bool observado=(m.bloqueios&(MascaraAbs(AbQualidade)|MascaraAbs(AbSessao)))==0;
+         if(m.sessao.inicio>0 && !mesmo) LiberarEpisodio(i,RearmeContexto,m.janela.qualidade.ate);
+         else if(observado && (m.bloqueios!=0 || fora))
+            LiberarEpisodio(i,m.bloqueios!=0 ? RearmeFiltros : RearmeForaDaFaixa,m.janela.qualidade.ate,m.bloqueios);
         }
-      if(m.bloqueios!=0) return;
+      if(m.bloqueios!=0) { desempenho.episodios.Somar(GetMicrosecondCount()-antes); return; }
       ulong duplicado=0;
-      for(int i=0;i<dados.retidos;i++)
-         if(eventos[i].episodio && eventos[i].geracao==dados.geracao &&
-            eventos[i].origem.sessao.inicio==m.sessao.inicio && eventos[i].origem.janela.qualidade.segmento==c.segmento &&
-            eventos[i].origem.passivo==m.passivo &&
-            SobrepoeAbs(eventos[i].origem.inferior,eventos[i].origem.superior,m.inferior,m.superior))
-            duplicado|=MascaraAbs(Pendente(eventos[i]) ? AbAtivo : AbRearme);
+      for(int i=0;i<quant_episodios;i++)
+        {
+         int slot=episodios[i];
+         if(eventos[slot].geracao==dados.geracao &&
+            eventos[slot].origem.sessao.inicio==m.sessao.inicio && eventos[slot].origem.janela.qualidade.segmento==c.segmento &&
+            eventos[slot].origem.passivo==m.passivo &&
+            SobrepoeAbs(eventos[slot].origem.inferior,eventos[slot].origem.superior,m.inferior,m.superior))
+            duplicado|=MascaraAbs(Pendente(eventos[slot]) ? AbAtivo : AbRearme);
+        }
+      desempenho.episodios.Somar(GetMicrosecondCount()-antes);
       if(duplicado!=0) { m.bloqueios|=duplicado; return; }
       int slot=Slot();
       if(slot<0)
@@ -577,16 +912,29 @@ private:
         }
       SAbsEvento e={};
       e.id=++proximo_evento; e.geracao=dados.geracao; e.simbolo=propriedades.nome; e.origem=m;
-      e.estado=AbsCandidato; e.qualidade=AbsObservada; e.episodio=true;
+      e.configuracao=cfg; e.coorte=coorte; e.lote_deteccao=dados.ciclos;
+      e.estado=AbsCandidato; e.qualidade=AbsObservada; e.qualidade_formacao=AbsObservada; e.episodio=true;
       e.estabilizada=c.estabilizado_ate;
       e.disponivel=MathMax(m.janela.qualidade.ate,MathMax(alvo,c.confirmado_ate));
       e.deteccao_local=local; e.deteccao_ms=agora;
       e.observado_ate=m.janela.qualidade.ate;
       e.prazo=e.observado_ate+(long)cfg.observacao*1000;
+      long ultimo_grupo=Depois(e.observado_ate);
+      if(ultimo_grupo>registro_de)
+        {
+         long g=registros[(int)((ultimo_grupo-1)%AB_CAPTURA)].grupo;
+         e.ultimo_recebido_ms=grupos[(int)(g%AB_CAPTURA)].recebido_ms;
+        }
+      Relacionar(e);
+      IniciarHorizontes(e);
       eventos[slot]=e;
+      episodios[quant_episodios++]=slot; acompanhando[quant_acomp++]=slot;
+      dados.acompanhamentos=quant_acomp;
+      RegistrarCandidato(e);
       if(e.origem.passivo==Comprador) dados.candidatos_buy++; else dados.candidatos_sell++;
-      dados.ativos++; revisao++; dados.transicoes++;
+      dados.ativos++; revisao++; revisao_horizontes++; dados.transicoes++;
      }
+
    void Avaliar(const ContinuidadeFluxo &c,bool confirmada,long alvo,datetime local,ulong agora)
      {
       int j=cfg.IndiceJanela();
@@ -658,6 +1006,17 @@ private:
         }
       CriterioAbs(m,AbQualidade,elegivel && m.janela.totais.invalidos==0 &&
                   (protegido_segmento!=c.segmento || q.de_exclusivo>=protegido_ate));
+      if(q.ate<=0) m.sem_dado|=MascaraAbs(AbJanela)|MascaraAbs(AbReferencia);
+      if(m.relativo.estado!=RelativoDisponivel) m.sem_dado|=MascaraAbs(AbRelativo);
+      if(!m.tem_amplitude) m.sem_dado|=MascaraAbs(AbAmplitude);
+      if(!m.tem_temporal) m.sem_dado|=MascaraAbs(AbProgresso)|MascaraAbs(AbTemporal);
+      if(!m.tem_persistencia)
+        {
+         if(m.tem_amplitude && (m.amplitude>cfg.amplitude || (elegivel && m.agressor==SemAgressor)))
+            m.adiados|=MascaraAbs(AbPersistencia);
+         else if(elegivel) m.sem_dado|=MascaraAbs(AbPersistencia);
+        }
+      if(m.tem_amplitude && m.amplitude>AB_MAX_AMPLITUDE) m.adiados|=MascaraAbs(AbConcentracao);
       bool completo=m.tem_faixa && m.tem_persistencia && m.tem_temporal && m.tem_amplitude;
       if(!completo && m.bloqueios==0) CriterioAbs(m,AbTemporal,false);
       if(avanco)
@@ -665,7 +1024,9 @@ private:
          janela_avaliada=q.ate; segmento_avaliado=q.segmento;
          dados.avaliacoes++;
          if(elegivel && sessao) dados.elegiveis++;
-         Detectar(m,c,alvo,local,agora);
+         long coorte=ContextoEstatistico(m);
+         Detectar(m,c,coorte,alvo,local,agora);
+         RegistrarAvaliacao(coorte,m.bloqueios,elegivel && sessao);
          if(m.bloqueios!=0) dados.bloqueadas++;
          for(int i=0;i<AB_MOTIVOS;i++) if((m.bloqueios&MascaraAbs(i))!=0) dados.bloqueios[i]++;
         }
@@ -681,6 +1042,7 @@ private:
         {
          dados.corte=MathMax(dados.corte,alvo);
          dados.aguarda_corte=false;
+         geracoes[(int)(dados.geracao%AB_GERACOES)].inicio=dados.corte;
          alteracao_qualidade=true;
         }
       if(reancorar_agregacao)
@@ -688,13 +1050,15 @@ private:
          agregacao.Limpar(ultimo_publicado,dados.evidencia_id,false);
          reancorar_agregacao=false;
         }
+      if(dados.geracao==1 && geracoes[1].inicio==0 && c.inicio_msc>0)
+        { geracoes[1].inicio=c.inicio_msc; geracoes[1].inicio_local=local; }
       long segmento=n>0 ? entrada[0].segmento : c.segmento;
       if(segmento!=dados.segmento)
         {
          if(lacuna.de>0 && lacuna.ate>=lacuna.de)
             RevisarFaixa(lacuna.de,lacuna.ate,AbsInterrompida,AbMudancaSegmento,lacuna.de,local,agora);
          Interromper(AbMudancaSegmento,local,agora);
-         for(int i=0;i<dados.retidos;i++) eventos[i].episodio=false;
+         while(quant_episodios>0) LiberarEpisodio(quant_episodios-1,RearmeContexto,c.inicio_msc);
          LimparAux(); dados.segmento=segmento; dados.ultimo_negocio=0; dados.primeiro_negocio=0;
         }
       bool perdeu=primeiro>ultimo_publicado+1 && ultimo>=primeiro-1;
@@ -761,7 +1125,10 @@ public:
          ArrayResize(correspondencias,AB_CAPTURA)!=AB_CAPTURA) return false;
       ZeroMemory(cursor); ZeroMemory(dados); ZeroMemory(desempenho); ZeroMemory(atual);
       calendario.operacional.Limpar(p.vencimento,CvdSessaoND);
+      ZeroMemory(geral); ZeroMemory(por_janela); ZeroMemory(geracoes); ZeroMemory(contextos);
+      quant_acomp=0; quant_episodios=0; contexto_atual=0; revisao_horizontes=0;
       dados.geracao=1;
+      AbrirGeracao(AbNenhum,0,0);
       janela_avaliada=0; segmento_avaliado=0; proximo_evento=0; revisao=0; ultimo_publicado=0;
       protegido_ate=0; protegido_segmento=0;
       alteracao_qualidade=true; reancorar_agregacao=false; confirmacao_anterior=false; temporal_anterior=FAAquecendo;
@@ -826,12 +1193,29 @@ public:
      {
       dados.corte=MathMax(dados.corte,MathMax(mercado,MathMax(dados.fronteira,dados.ultimo_negocio)));
       dados.aguarda_corte=mercado<=0;
+      int i=(int)(dados.geracao%AB_GERACOES);
+      geracoes[i].fim=dados.aguarda_corte ? 0 : dados.corte;
+      geracoes[i].fim_local=local;
       dados.geracao++;
-      for(int i=0;i<dados.retidos;i++)
+      AbrirGeracao(motivo,dados.aguarda_corte ? 0 : dados.corte,local);
+      for(int k=0;k<quant_acomp;k++)
         {
-         if(Pendente(eventos[i])) Desfecho(eventos[i],AbsEncerrado,0,local,agora,motivo);
-         eventos[i].episodio=false;
+         int slot=acompanhando[k],primario=eventos[slot].primario;
+         for(int h=0;h<QuantHorizontes(eventos[slot]);h++)
+           {
+            if(eventos[slot].horizontes[h].metricas_fechadas ||
+               (motivo==AbConfiguracao && (h!=primario || !Pendente(eventos[slot])))) continue;
+            if(AbsResultadoPendente(eventos[slot].horizontes[h]))
+               FixarResultado(eventos[slot],h,AbsEncerrado,0,local,agora);
+            eventos[slot].horizontes[h].motivo_metricas=motivo;
+            eventos[slot].horizontes[h].motivo=motivo;
+            eventos[slot].horizontes[h].metricas_fechadas=true;
+            eventos[slot].horizontes[h].metricas_comprometidas=true;
+           }
+         if(Pendente(eventos[slot])) Desfecho(eventos[slot],AbsEncerrado,0,local,agora,motivo);
         }
+      CompactarAcompanhamentos();
+      while(quant_episodios>0) LiberarEpisodio(quant_episodios-1,RearmeContexto,dados.corte);
       alteracao_qualidade=true;
      }
    bool AlterarJanela(int segundos,long mercado,datetime local,ulong agora)
@@ -841,12 +1225,78 @@ public:
       if(!opcoes.Valida()) return false;
       if(cfg.janela!=segundos)
         {
-         Reset(mercado,local,agora,AbConfiguracao);
          cfg=opcoes;
+         Reset(mercado,local,agora,AbConfiguracao);
          reg_cache=false;
         }
       return true;
      }
+   bool Estatistica(AbCoorte tipo,long chave,SAbsEstatistica &r) const
+     {
+      ZeroMemory(r);
+      if(tipo==CoorteInstancia) { r=geral; return true; }
+      if(tipo==CoorteJanela)
+        {
+         for(int i=0;i<AB_JANELAS_ATIVAS;i++) if(AbsJanelas[i]==chave) { r=por_janela[i]; return true; }
+         return false;
+        }
+      if(tipo==CoorteGeracao)
+        {
+         SAbsGeracao g;
+         if(!Geracao(chave,g)) return false;
+         r=g.estatistica; return true;
+        }
+      SAbsContexto c;
+      if(!Contexto(chave,c)) return false;
+      r=c.estatistica;
+      return true;
+     }
+   bool Geracao(long id,SAbsGeracao &r) const
+     {
+      if(id<=0 || geracoes[(int)(id%AB_GERACOES)].id!=id) return false;
+      r=geracoes[(int)(id%AB_GERACOES)];
+      return true;
+     }
+   bool Contexto(long id,SAbsContexto &r) const
+     {
+      if(id<=0 || contextos[(int)(id%AB_CONTEXTOS)].id!=id) return false;
+      r=contextos[(int)(id%AB_CONTEXTOS)];
+      return true;
+     }
+   long UltimoContexto() const { return contexto_atual; }
+   long RevisaoHorizontes() const { return revisao_horizontes; }
+   void Perfis(SAbsPerfis &r,int janela=0,long geracao=0) const
+     {
+      ZeroMemory(r);
+      for(int i=0;i<dados.retidos;i++)
+        {
+         SAbsEvento e=eventos[i];
+         if((janela>0 && e.configuracao.janela!=janela) || (geracao>0 && e.geracao!=geracao)) continue;
+         r.retidos++;
+         bool buy=e.origem.passivo==Comprador,rel=e.relacao.anterior>0;
+         bool perfil[AB_PERFIS];
+         perfil[PerfilBuy]=buy; perfil[PerfilSell]=!buy;
+         perfil[PerfilBloco]=e.origem.bloco; perfil[PerfilSemBloco]=!e.origem.bloco;
+         perfil[PerfilPersistente]=e.origem.timestamps_regiao>=e.configuracao.timestamps;
+         perfil[PerfilDistribuido]=perfil[PerfilPersistente] && !e.origem.bloco;
+         perfil[PerfilRelacionado]=rel;
+         for(int p=0;p<AB_PERFIS;p++)
+           {
+            if(!perfil[p]) continue;
+            r.perfis[p].Candidato(buy,rel);
+            for(int h=0;h<AB_HORIZONTES;h++) r.perfis[p].Mover(h,AbsCandidato,e.horizontes[h].estado);
+           }
+         bool maduro=true;
+         for(int h=0;h<AB_HORIZONTES;h++)
+            if(e.horizontes[h].metricas_comprometidas || e.horizontes[h].metricas_ate<e.horizontes[h].prazo ||
+               e.horizontes[h].qualidade!=AbsObservada || AbsResultadoPendente(e.horizontes[h]))
+               maduro=false;
+         if(!maduro) { r.excluidos++; continue; }
+         r.maduros.Candidato(buy,rel);
+         for(int h=0;h<AB_HORIZONTES;h++) r.maduros.Mover(h,AbsCandidato,e.horizontes[h].estado);
+        }
+     }
+
    void Metricas(SAbsMetricas &m) const { m=atual; }
    void Dados(SAbsDados &r) const { r=dados; }
    void Configuracao(SAbsConfig &r) const { r=cfg; }
@@ -865,16 +1315,17 @@ public:
          if(eventos[i].id==proximo_evento) { r=eventos[i]; return true; }
       return false;
      }
-   void Apresentado(int slot,long id,datetime local)
+   void Apresentado(int slot,long id,datetime local,ulong agora=0)
      {
       if(slot>=0 && slot<dados.retidos && eventos[slot].id==id && eventos[slot].visual_local==0)
-         eventos[slot].visual_local=local;
+        { eventos[slot].visual_local=local; eventos[slot].visual_ms=agora; }
      }
    long Bytes() const
      {
       return agregacao.Bytes()+(long)ArraySize(registros)*sizeof(SAbsRegistro)+
              (long)ArraySize(grupos)*sizeof(SAbsGrupo)+(long)ArraySize(correspondencias)*sizeof(SAbsOcorrencia)+
-             (long)ArraySize(eventos)*sizeof(SAbsEvento)+(long)AB_LOTE*sizeof(EventoFluxo);
+             (long)ArraySize(eventos)*sizeof(SAbsEvento)+(long)AB_LOTE*sizeof(EventoFluxo)+
+             sizeof(geral)+sizeof(por_janela)+sizeof(geracoes)+sizeof(contextos)+sizeof(episodios)+sizeof(acompanhando);
      }
   };
 

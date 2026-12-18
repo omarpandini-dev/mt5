@@ -1,4 +1,4 @@
-﻿#property version "1.09"
+﻿#property version "1.091"
 #property description "Potenciais absorções a partir de negócios estabilizados."
 #property indicator_chart_window
 #property indicator_buffers 15
@@ -49,23 +49,17 @@ input group "Interface"
 input int AtualizacaoVisualMs=250;
 input bool ExibirPainel=true;
 input bool ExibirMarcadores=true;
+input int FontePainelAbs=9;
 
 #define AB_BARRAS 2000
 #define AB_LINHAS 14
-#define AB_BOTOES 6
-
-struct SAbsBarra
-  {
-   int qtd,ultimo_slot;
-   long ultimo_id;
-   bool buy,sell;
-  };
+#define AB_BOTOES 8
 
 COrderFlowEngine origem_abs;
 CAbsorptionEngine detector_abs;
 PropriedadesFluxo contrato_abs;
 SAbsConfig parametros;
-MedicaoFluxo tempo_captura,tempo_buffers,tempo_visual,tempo_redesenho,tempo_ciclo;
+MedicaoFluxo tempo_captura,tempo_buffers,tempo_visual,tempo_painel,tempo_marcadores,tempo_redesenho,tempo_ciclo;
 double bCompra[],bVenda[],bPreco[],bVolume[],bDelta[],bDeltaPct[],bRelativo[],bConcentracao[],bAmplitude[],bEstado[],bQualidade[],bQuantidade[],bId[],bMercado[],bCobertura[];
 SAbsBarra barras[AB_BARRAS];
 datetime barras_publicadas[500],provas[AB_BARRAS];
@@ -75,13 +69,20 @@ long revisao_publicada=-1,revisao_marcadores=-1,frente_contigua,de_contiguo,fren
 long tardias_vistas,perda_evidencia_vista,perda_vista,segmento_visto,geracao_vista;
 ulong ultima_captura,ultima_visual,confirma_ate;
 bool indicador_abs_pronto,coletou,diminuido;
-int aba,pagina,digitos;
+int aba,pagina,digitos,horizonte_visual=-1,filtro_visual;
+int painel_largura,painel_altura,painel_dpi;
+long vista_primeira=-1,vista_escala=-1;
+double vista_minimo,vista_maximo;
+bool refazer_marcadores=true;
+long assinatura_marcadores[500];
+bool visibilidade_marcadores[500];
+long eventos_ordenados[],revisao_lista=-1;
+long fila_relatorio[],proxima_geracao_relatorio,proximo_contexto_relatorio;
+int relatorio_lido,relatorio_ausentes;
 string prefixo;
 long ids_marcadores[500];
-EstadoAbsorcao estados_marcadores[500];
-QualidadeAbsorcao qualidades_marcadores[500];
 int largura_anterior=-1,altura_anterior=-1,linhas_anteriores=-1,botoes_anteriores=-1;
-string textos_linhas[AB_LINHAS],textos_botoes[AB_BOTOES];
+string textos_linhas[AB_LINHAS],tooltips_linhas[AB_LINHAS],textos_botoes[AB_BOTOES];
 
 const color fundo_abs=C'11,17,28',fundo_controle=C'19,29,43',borda_abs=C'51,65,85';
 const color texto_abs=C'241,245,249',secundario_abs=C'148,163,184',info_abs=C'56,189,248';
@@ -111,7 +112,8 @@ string ProgressoAbs(const SAbsMetricas &m)
   {
    if(m.agressor==SemAgressor || !m.tem_temporal) return "N/D";
    if(m.tem_progresso) return IntegerToString(m.progresso_max);
-   return StringFormat("N/D [%I64d–%I64d]",m.progresso_min,m.progresso_max);
+   return StringFormat("[%I64d–%I64d] %s",m.progresso_min,m.progresso_max,
+                       (m.bloqueios&MascaraAbs(AbTemporal))!=0 ? "atravessa o limite" : "intervalo");
   }
 
 bool LigarBuffers()
@@ -280,24 +282,20 @@ void PublicarBuffers()
          if(disponivel>=FimBarra(abertura_atual)) aguarda=true;
          continue;
         }
-      if(barras[desloc].qtd++==0) barras_publicadas[publicadas_n++]=iTime(_Symbol,_Period,desloc);
-      if(e.origem.passivo==Comprador) barras[desloc].buy=true; else barras[desloc].sell=true;
-      if(e.id>barras[desloc].ultimo_id) { barras[desloc].ultimo_id=e.id; barras[desloc].ultimo_slot=i; }
+      if(barras[desloc].qtd==0) barras_publicadas[publicadas_n++]=iTime(_Symbol,_Period,desloc);
+      ContarAbsBarra(barras[desloc],i,e);
      }
    for(int i=0;i<publicadas_n;i++)
      {
       int desloc=BarraAbs(barras_publicadas[i],true);
       if(desloc<0 || !detector_abs.Evento(barras[desloc].ultimo_slot,e)) continue;
-      SAbsMetricas m=e.origem;
       int pos=nbar-1-desloc;
-      double zero=bCobertura[pos]==1 ? 0 : EMPTY_VALUE;
-      bCompra[pos]=barras[desloc].buy ? 1 : zero;
-      bVenda[pos]=barras[desloc].sell ? 1 : zero;
-      bPreco[pos]=PrecoDoIndice(m.principal,contrato_abs.grade); bVolume[pos]=m.volume_agressor;
-      bDelta[pos]=m.janela.totais.Delta(); bDeltaPct[pos]=m.janela.totais.DeltaPct().valor;
-      bRelativo[pos]=m.relativo.valor; bConcentracao[pos]=m.concentracao.valor; bAmplitude[pos]=(double)m.amplitude;
-      bEstado[pos]=e.estado; bQualidade[pos]=e.qualidade; bQuantidade[pos]=barras[desloc].qtd;
-      bId[pos]=(double)e.id; bMercado[pos]=(double)e.disponivel;
+      double valores[15];
+      ValoresAbsBarra(barras[desloc],e,bCobertura[pos]==1,valores);
+      bCompra[pos]=valores[0]; bVenda[pos]=valores[1]; bPreco[pos]=valores[2]; bVolume[pos]=valores[3];
+      bDelta[pos]=valores[4]; bDeltaPct[pos]=valores[5]; bRelativo[pos]=valores[6]; bConcentracao[pos]=valores[7];
+      bAmplitude[pos]=valores[8]; bEstado[pos]=valores[9]; bQualidade[pos]=valores[10]; bQuantidade[pos]=valores[11];
+      bId[pos]=valores[12]; bMercado[pos]=valores[13]; bCobertura[pos]=valores[14];
      }
    revisao_publicada=aguarda ? -1 : detector_abs.Revisao();
    tempo_buffers.Somar(GetMicrosecondCount()-inicio);
@@ -313,36 +311,132 @@ string DetalhesEvento(const SAbsEvento &e)
                        NomeEstadoAbs(e.estado),NomeQualidadeAbs(e.qualidade),HoraAbs(m.janela.qualidade.ate),
                        HoraAbs(e.disponivel),LocalAbs(e.deteccao_local));
   }
+string EstadoHorizonte(const SAbsHorizonte &h)
+  { return AbsResultadoPendente(h) ? "Pendente" : NomeEstadoAbs(h.estado); }
+string EstadoCurtoAbs(EstadoAbsorcao estado)
+  {
+   switch(estado)
+     {
+      case AbsRespostaContraria: return "contrária";
+      case AbsContinuacao: return "continuação";
+      case AbsSemDesfecho: return "sem desfecho";
+      case AbsRespostaIndeterminada: return "indeterminado";
+      case AbsInvalidado: return "invalidado";
+      case AbsEncerrado: return "interrompido";
+      default: return "pendente";
+     }
+  }
+int HorizonteVisual(const SAbsEvento &e) { return horizonte_visual<0 ? e.primario : horizonte_visual; }
+string NomeFiltroAbs()
+  {
+   const string nomes[]={"Todos","Compras","Vendas","Pendentes","Contrária","Continuação","Sem desfecho","Invalidados"};
+   return nomes[filtro_visual];
+  }
+bool FiltroMarcadorAbs(const SAbsEvento &e,const SAbsHorizonte &h)
+  {
+   switch(filtro_visual)
+     {
+      case 1: return e.origem.passivo==Comprador;
+      case 2: return e.origem.passivo==Vendedor;
+      case 3: return AbsResultadoPendente(h);
+      case 4: return h.estado==AbsRespostaContraria;
+      case 5: return h.estado==AbsContinuacao;
+      case 6: return h.estado==AbsSemDesfecho;
+      case 7: return h.estado==AbsInvalidado || h.estado==AbsEncerrado;
+     }
+   return true;
+  }
+string SimboloMarcadorAbs(EstadoAbsorcao estado)
+  {
+   switch(estado)
+     {
+      case AbsRespostaContraria: return "●";
+      case AbsContinuacao: return "×";
+      case AbsSemDesfecho: return "–";
+      case AbsRespostaIndeterminada: return "?";
+      case AbsInvalidado: return "!";
+      case AbsEncerrado: return "◇";
+      default: return "○";
+     }
+  }
+string HorizontesTextoAbs(const SAbsEvento &e)
+  {
+   string s="";
+   for(int h=0;h<AB_HORIZONTES;h++)
+      s+=(h==0 ? "" : " | ")+IntegerToString(e.horizontes[h].segundos)+"s "+EstadoCurtoAbs(e.horizontes[h].estado);
+   return s;
+  }
 bool Marcadores()
   {
-   if(!ExibirMarcadores || revisao_marcadores==detector_abs.Revisao()) return false;
+   if(!ExibirMarcadores) return false;
+   bool vista=false;
+   if(painel_largura>0)
+     {
+      long primeira=ChartGetInteger(0,CHART_FIRST_VISIBLE_BAR),escala=ChartGetInteger(0,CHART_SCALE);
+      double minimo=ChartGetDouble(0,CHART_PRICE_MIN),maximo=ChartGetDouble(0,CHART_PRICE_MAX);
+      vista=primeira!=vista_primeira || escala!=vista_escala || minimo!=vista_minimo || maximo!=vista_maximo;
+      vista_primeira=primeira; vista_escala=escala; vista_minimo=minimo; vista_maximo=maximo;
+     }
+   long revisao_h=detector_abs.RevisaoHorizontes();
+   if(!refazer_marcadores && !vista && revisao_marcadores==revisao_h) return false;
    bool alterou=false,falhou=false;
    SAbsEvento e;
    for(int i=0;detector_abs.Evento(i,e);i++)
      {
       string nome=prefixo+"ev"+IntegerToString(i);
       bool novo=ids_marcadores[i]!=e.id;
-      if(!novo && estados_marcadores[i]==e.estado && qualidades_marcadores[i]==e.qualidade) continue;
+      datetime mercado=(datetime)(e.disponivel/1000);
+      double preco=PrecoDoIndice(e.origem.principal,contrato_abs.grade);
+      int h=HorizonteVisual(e);
+      SAbsHorizonte horizonte=e.horizontes[h];
+      bool visivel=FiltroMarcadorAbs(e,horizonte);
+      if(visivel && painel_largura>0)
+        {
+         int x,y;
+         int raio=(int)MathCeil(12.0*MathMax(96,painel_dpi)/96);
+         visivel=ChartTimePriceToXY(0,0,mercado,preco,x,y) &&
+                 !AbsIntersecaoPainel(x,y,raio,6,5,painel_largura,painel_altura);
+        }
       if(novo)
         {
          if(ids_marcadores[i]!=0) ObjectDelete(0,nome);
          ids_marcadores[i]=0;
-         if(!ObjectCreate(0,nome,OBJ_ARROW,0,(datetime)(e.disponivel/1000),PrecoDoIndice(e.origem.principal,contrato_abs.grade)))
+         if(!ObjectCreate(0,nome,OBJ_TEXT,0,mercado,preco))
            { falhou=true; continue; }
-         ObjectSetInteger(0,nome,OBJPROP_ARROWCODE,159);
          ObjectSetInteger(0,nome,OBJPROP_ANCHOR,ANCHOR_CENTER);
          ObjectSetInteger(0,nome,OBJPROP_SELECTABLE,false);
          ObjectSetInteger(0,nome,OBJPROP_HIDDEN,true);
-         ObjectSetInteger(0,nome,OBJPROP_WIDTH,2);
-         detector_abs.Apresentado(i,e.id,TimeLocal());
+         ObjectSetInteger(0,nome,OBJPROP_FONTSIZE,13);
+         ObjectSetString(0,nome,OBJPROP_FONT,"Segoe UI Symbol");
         }
-      ObjectSetInteger(0,nome,OBJPROP_COLOR,e.qualidade!=AbsObservada ? atencao_abs :
-                       (e.origem.passivo==Comprador ? compra_abs : venda_abs));
-      ObjectSetString(0,nome,OBJPROP_TOOLTIP,DetalhesEvento(e));
-      ids_marcadores[i]=e.id; estados_marcadores[i]=e.estado; qualidades_marcadores[i]=e.qualidade;
-      alterou=true;
+      if(novo || visibilidade_marcadores[i]!=visivel)
+        {
+         ObjectSetInteger(0,nome,OBJPROP_TIMEFRAMES,visivel ? OBJ_ALL_PERIODS : OBJ_NO_PERIODS);
+         visibilidade_marcadores[i]=visivel;
+         alterou=true;
+        }
+      long assinatura=(h+1)*1000000+horizonte.estado*100000+horizonte.qualidade*10000+e.qualidade_formacao*1000;
+      for(int j=0;j<AB_HORIZONTES;j++) assinatura=assinatura*10+e.horizontes[j].estado;
+      if(novo || assinatura!=assinatura_marcadores[i])
+        {
+         color tinta=e.origem.passivo==Comprador ? compra_abs : venda_abs;
+         if(horizonte.estado==AbsInvalidado || horizonte.estado==AbsRespostaIndeterminada) tinta=atencao_abs;
+         if(horizonte.estado==AbsContinuacao || horizonte.estado==AbsSemDesfecho || horizonte.estado==AbsEncerrado)
+            tinta=secundario_abs;
+         ObjectSetInteger(0,nome,OBJPROP_COLOR,tinta);
+         ObjectSetString(0,nome,OBJPROP_TEXT,SimboloMarcadorAbs(horizonte.estado));
+         ObjectSetString(0,nome,OBJPROP_TOOLTIP,DetalhesEvento(e)+"\n"+HorizontesTextoAbs(e)+
+                         "\n"+StringFormat("%ds | geração %I64d | segmento %I64d | %s\nDetalhes em Eventos → Relatório",
+                                          e.configuracao.janela,e.geracao,e.origem.janela.qualidade.segmento,
+                                          e.origem.bloco ? "Em bloco" : "Sem concentração em bloco"));
+         assinatura_marcadores[i]=assinatura;
+         alterou=true;
+        }
+      if(visivel && e.visual_local==0) detector_abs.Apresentado(i,e.id,TimeLocal(),GetTickCount64());
+      ids_marcadores[i]=e.id;
      }
-   if(!falhou) revisao_marcadores=detector_abs.Revisao();
+   refazer_marcadores=falhou;
+   if(!falhou) revisao_marcadores=revisao_h;
    return alterou;
   }
 
@@ -357,10 +451,47 @@ string FalhasAbs(ulong mascara)
 string SituacaoAbs(const SAbsMetricas &m,int i)
   {
    ulong bit=MascaraAbs(i);
-   return (m.checados&bit)==0 ? "N/D" : ((m.bloqueios&bit)!=0 ? "Bloqueado" : "OK");
+   if((m.adiados&bit)!=0) return "Não avaliado — requisito anterior";
+   if((m.sem_dado&bit)!=0) return "N/D";
+   return (m.checados&bit)==0 ? "Não avaliado" : ((m.bloqueios&bit)!=0 ? "Bloqueado" : "OK");
   }
 string ItemAbs(const SAbsMetricas &m,int i,string detalhe="")
   { return NomeMotivoAbs(i)+"  "+SituacaoAbs(m,i)+(detalhe=="" ? "" : "  |  "+detalhe); }
+
+string ResumoHorizonteAbs(const SAbsEstatistica &r,int h)
+  {
+   return StringFormat("%ds | %I64d Ctr · %I64d Cont · %I64d Sem | %I64d pend.",AbsHorizontes[h],
+                       r.estados[h][AbsRespostaContraria],r.estados[h][AbsContinuacao],
+                       r.estados[h][AbsSemDesfecho],r.estados[h][AbsCandidato]);
+  }
+string NomePerfilAbs(int perfil)
+  {
+   const string nomes[]={"Comprador","Vendedor","Em bloco","Sem bloco","Persistente","Distribuído","Relacionado"};
+   return nomes[perfil];
+  }
+void OrdenarEventosAbs()
+  {
+
+   SAbsDados d;
+   detector_abs.Dados(d);
+   long gerados=d.candidatos_buy+d.candidatos_sell;
+   if(revisao_lista==gerados) return;
+   ArrayResize(eventos_ordenados,d.retidos);
+   SAbsEvento e;
+   for(int i=0;i<d.retidos;i++)
+      if(detector_abs.Evento(i,e)) eventos_ordenados[i]=e.id*512+i;
+   ArraySort(eventos_ordenados);
+   revisao_lista=gerados;
+  }
+string LinhaEventoAbs(int ordem)
+  {
+   SAbsEvento e;
+   if(ordem<1 || ordem>ArraySize(eventos_ordenados) ||
+      !detector_abs.Evento((int)(eventos_ordenados[ArraySize(eventos_ordenados)-ordem]%512),e)) return "";
+   SAbsHorizonte h=e.horizontes[HorizonteVisual(e)];
+   return StringFormat("#%I64d %s/%s  %s  %s  %s (%ds)",e.id,LadoAbs(e.origem.agressor),LadoAbs(e.origem.passivo),
+                       PrecoAbs(e.origem.principal),HoraAbs(e.disponivel),EstadoCurtoAbs(h.estado),h.segundos);
+  }
 
 int LinhasPainel(string &linhas[])
   {
@@ -381,13 +512,14 @@ int LinhasPainel(string &linhas[])
       linhas[7]=m.tem_persistencia ? StringFormat("Agressor %s  |  %d horários na faixa%s",
                  LadoAbs(m.agressor),m.timestamps_regiao,m.bloco ? "  |  em bloco" : "") : "Persistência  N/D";
       linhas[8]="Eficiência "+RazaoTextoAbs(m.por_tick,1)+" / "+RazaoTextoAbs(m.por_progresso,1)+" vol./tick";
-      linhas[9]=StringFormat("Ativos %d  |  perdas %I64d  |  evidências N/D %I64d",d.ativos,d.perdidos,d.evidencias_indisponiveis);
+      linhas[9]=StringFormat("Primário pendente %d  |  perdas %I64d  |  evidências N/D %I64d",d.ativos,d.perdidos,d.evidencias_indisponiveis);
       linhas[10]="Bloqueios  "+FalhasAbs(m.bloqueios);
       SAbsEvento e;
       if(detector_abs.Ultimo(e))
          linhas[11]=StringFormat("Último #%I64d  %s/%s  |  %s",e.id,LadoAbs(e.origem.agressor),LadoAbs(e.origem.passivo),NomeEstadoAbs(e.estado));
       else linhas[11]="Nenhum candidato";
-      return 12;
+      linhas[12]=StringFormat("Acompanhamentos %d | retidos %d | sessão %s",d.acompanhamentos,d.retidos,HoraAbs(m.sessao.inicio));
+      return 13;
      }
    if(aba==1)
      {
@@ -408,21 +540,35 @@ int LinhasPainel(string &linhas[])
       return 14;
      }
 
-   int n=1;
-   linhas[0]=StringFormat("Ativos %d | retidos %d | gerados C/V %I64d/%I64d",d.ativos,d.retidos,d.candidatos_buy,d.candidatos_sell);
-   long teto=LONG_MAX;
-   while(n<AB_LINHAS)
+   if(aba==2)
      {
-      SAbsEvento e,escolhido={};
-      for(int i=0;detector_abs.Evento(i,e);i++)
-         if(e.id<teto && e.id>escolhido.id) escolhido=e;
-      if(escolhido.id==0) break;
-      teto=escolhido.id;
-      linhas[n++]=StringFormat("#%I64d %s/%s  %s  %s  %s",escolhido.id,LadoAbs(escolhido.origem.agressor),
-                             LadoAbs(escolhido.origem.passivo),PrecoAbs(escolhido.origem.principal),
-                             HoraAbs(escolhido.disponivel),NomeEstadoAbs(escolhido.estado));
+      OrdenarEventosAbs();
+      linhas[0]=StringFormat("Retidos %d | C/V %I64d/%I64d | %s",d.retidos,d.candidatos_buy,d.candidatos_sell,NomeFiltroAbs());
+      return d.retidos+1;
      }
-   return n;
+   SAbsEstatistica estat;
+   if(aba==3)
+     {
+      detector_abs.Estatistica(CoorteInstancia,0,estat);
+      linhas[0]=StringFormat("Horizontes | denominador %I64d candidatos",estat.Total());
+      for(int h=0;h<AB_HORIZONTES;h++)
+        {
+         linhas[2*h+1]=ResumoHorizonteAbs(estat,h);
+         linhas[2*h+2]=StringFormat("    %I64d indet. · %I64d inv. · %I64d interr.",
+             estat.estados[h][AbsRespostaIndeterminada],estat.estados[h][AbsInvalidado],estat.estados[h][AbsEncerrado]);
+        }
+      return 9;
+     }
+   detector_abs.Estatistica(CoorteJanela,parametros.janela,estat);
+   linhas[0]=StringFormat("Janela %ds | %I64d avaliações | %I64d candidatos",parametros.janela,estat.avaliacoes,estat.Total());
+   detector_abs.Estatistica(CoorteGeracao,d.geracao,estat);
+   linhas[1]=StringFormat("Geração %I64d | %I64d avaliações | %I64d candidatos",d.geracao,estat.avaliacoes,estat.Total());
+   SAbsPerfis perfis;
+   detector_abs.Perfis(perfis,parametros.janela);
+   linhas[2]=StringFormat("Janela ativa | maduros %I64d | excluídos %d",perfis.maduros.Total(),perfis.excluidos);
+   for(int p=0;p<AB_PERFIS;p++) linhas[p+3]=NomePerfilAbs(p)+"  "+IntegerToString(perfis.perfis[p].Total());
+   linhas[10]="Perfis se sobrepõem. Relatório mostra os denominadores.";
+   return 11;
   }
 
 void GeometriaAbs(string nome,ENUM_OBJECT tipo,int x,int y,int w,int h)
@@ -435,7 +581,7 @@ void GeometriaAbs(string nome,ENUM_OBJECT tipo,int x,int y,int w,int h)
    ObjectSetInteger(0,nome,OBJPROP_SELECTABLE,false);
    if(tipo==OBJ_LABEL)
      {
-      ObjectSetInteger(0,nome,OBJPROP_FONTSIZE,9);
+      ObjectSetInteger(0,nome,OBJPROP_FONTSIZE,FontePainelAbs);
       ObjectSetString(0,nome,OBJPROP_FONT,"Segoe UI");
       return;
      }
@@ -447,6 +593,7 @@ void GeometriaAbs(string nome,ENUM_OBJECT tipo,int x,int y,int w,int h)
    if(tipo==OBJ_BUTTON)
      {
       ObjectSetInteger(0,nome,OBJPROP_FONTSIZE,8);
+      ObjectSetInteger(0,nome,OBJPROP_ZORDER,10);
       ObjectSetString(0,nome,OBJPROP_FONT,"Segoe UI");
      }
   }
@@ -466,7 +613,7 @@ bool Painel(ulong agora)
    int largura=(int)MathMin(500,ChartGetInteger(0,CHART_WIDTH_IN_PIXELS)-14);
    int altura=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS,0);
    int dpi=(int)MathMax(96,TerminalInfoInteger(TERMINAL_SCREEN_DPI));
-   int passo=(int)MathCeil(18.0*dpi/96);
+   int passo=(int)MathCeil((FontePainelAbs+9.0)*dpi/96);
    int bt_alt=passo+3,bt_w=(int)MathCeil(74.0*dpi/96);
    bool reduzido=largura<6*bt_w+20;
    int colunas=MathMax(1,(largura-16)/bt_w);
@@ -481,7 +628,8 @@ bool Painel(ulong agora)
      {
       if(largura_anterior!=-1) ObjectsDeleteAll(0,prefixo+"p");
       largura_anterior=-1;
-      return false;
+      if(painel_largura>0) refazer_marcadores=true;
+      painel_largura=0; painel_altura=0;
      }
    int visiveis=MathMax(0,MathMin(quantidade,(altura-2*passo-filas*bt_alt-14)/passo));
    int paginas=visiveis>0 ? (quantidade+visiveis-1)/visiveis : 1;
@@ -492,14 +640,16 @@ bool Painel(ulong agora)
      {
       for(int i=visiveis;i<linhas_anteriores;i++) ObjectDelete(0,prefixo+"pl"+IntegerToString(i));
       for(int i=botoes;i<botoes_anteriores;i++) ObjectDelete(0,prefixo+"pb"+IntegerToString(i));
-      GeometriaAbs(prefixo+"pf",OBJ_RECTANGLE_LABEL,6,5,largura,2*passo+visiveis*passo+filas*bt_alt+3);
+      painel_largura=largura; painel_altura=2*passo+visiveis*passo+filas*bt_alt+3; painel_dpi=dpi;
+      refazer_marcadores=true;
+      GeometriaAbs(prefixo+"pf",OBJ_RECTANGLE_LABEL,6,5,painel_largura,painel_altura);
       GeometriaAbs(prefixo+"pt",OBJ_LABEL,15,9,0,0);
       ObjectSetInteger(0,prefixo+"pt",OBJPROP_COLOR,info_abs);
-      ObjectSetString(0,prefixo+"pt",OBJPROP_TEXT,reduzido ? "ABSORPTION 1.09" : "WDO ABSORPTION ENGINE 1.09");
+      ObjectSetString(0,prefixo+"pt",OBJPROP_TEXT,reduzido ? "ABSORPTION 1.09.1" : "WDO ABSORPTION ENGINE 1.09.1");
       for(int i=0;i<visiveis;i++)
         {
          GeometriaAbs(prefixo+"pl"+IntegerToString(i),OBJ_LABEL,15,12+passo*(i+1),0,0);
-         textos_linhas[i]="";
+         textos_linhas[i]=""; tooltips_linhas[i]="";
         }
       for(int i=0;i<botoes;i++)
         {
@@ -513,21 +663,27 @@ bool Painel(ulong agora)
    nomes[0]=diminuido ? "Restaurar" : (botoes==2 ? "Relatório" : (confirma_ate>agora ? "Confirmar" : "Zerar"));
    nomes[1]=botoes==2 ? (diminuido ? "Restaurar" : "Minimizar") : "Relatório";
    nomes[2]="Janela "+IntegerToString(parametros.janela)+"s";
-   nomes[3]=aba==0 ? "Critérios" : (aba==1 ? "Eventos" : "Resumo");
+   const string abas[]={"Resumo","Critérios","Eventos","Horizontes","Estatísticas"};
+   nomes[3]=abas[(aba+1)%5];
    nomes[4]=StringFormat("%d/%d",pagina+1,paginas);
    nomes[5]="Minimizar";
+   nomes[6]="H "+IntegerToString(horizonte_visual<0 ? parametros.observacao : AbsHorizontes[horizonte_visual])+"s";
+   nomes[7]=NomeFiltroAbs();
+   if(botoes==AB_BOTOES && aba==2) nomes[1]="Listar";
+   if(botoes==AB_BOTOES && aba==4) nomes[1]="Gerações";
    bool mudou=layout;
    for(int i=0;i<botoes;i++)
       if(TextoPainelAbs(prefixo+"pb"+IntegerToString(i),nomes[i],textos_botoes[i])) mudou=true;
    for(int i=0;i<visiveis;i++)
      {
       int j=pagina*visiveis+i;
-      string completa=j<quantidade ? linhas[j] : "";
-      int caracteres=(int)((largura-26)/(6.9*dpi/96));
+      string completa=aba==2 && j>0 ? LinhaEventoAbs(j) : (j<quantidade ? linhas[j] : "");
+      int caracteres=(int)((largura-26)/(0.77*FontePainelAbs*dpi/96));
       string texto=StringLen(completa)>caracteres ? StringSubstr(completa,0,MathMax(1,caracteres-1))+"…" : completa;
       string nome=prefixo+"pl"+IntegerToString(i);
-      if(TextoPainelAbs(nome,texto,textos_linhas[i],i==0 ? info_abs : texto_abs))
-        { ObjectSetString(0,nome,OBJPROP_TOOLTIP,completa); mudou=true; }
+      if(TextoPainelAbs(nome,texto,textos_linhas[i],i==0 ? info_abs : texto_abs)) mudou=true;
+      if(tooltips_linhas[i]!=completa)
+        { ObjectSetString(0,nome,OBJPROP_TOOLTIP,completa); tooltips_linhas[i]=completa; }
      }
    return mudou;
   }
@@ -536,6 +692,123 @@ void MedirRelatorio(string etapa,const MedicaoFluxo &medida)
    PrintFormat("%s | n=%I64u média %.3f ms P50≤%.3f P95≤%.3f P99≤%.3f pico %.3f",
                etapa,medida.vezes,medida.Media()/1000,medida.TetoPercentil(50)/1000.0,
                medida.TetoPercentil(95)/1000.0,medida.TetoPercentil(99)/1000.0,medida.pico/1000.0);
+  }
+string PercentualAbs(long parte,long total) { return RazaoTextoAbs(RazaoFluxo(parte,total,100)); }
+void RelatarCoorteAbs(string titulo,const SAbsEstatistica &r)
+  {
+   PrintFormat("%s | coorte %I64d (%I64d C/%I64d V) | avaliações %I64d elegíveis %I64d bloqueadas %I64d | relacionados %I64d",
+               titulo,r.Total(),r.compradores,r.vendedores,r.avaliacoes,r.elegiveis,r.bloqueadas,r.relacionados);
+   for(int i=0;i<AB_HORIZONTES;i++)
+     {
+      long contrario=r.estados[i][AbsRespostaContraria],continuacao=r.estados[i][AbsContinuacao];
+      long sem=r.estados[i][AbsSemDesfecho],pendente=r.estados[i][AbsCandidato],ind=r.estados[i][AbsRespostaIndeterminada];
+      long inval=r.estados[i][AbsInvalidado],interr=r.estados[i][AbsEncerrado];
+      PrintFormat("  %ds | %I64d/%I64d Ctr/Cont, %I64d sem, %I64d pend, %I64d ind, %I64d inv, %I64d interr",
+         AbsHorizontes[i],contrario,continuacao,sem,pendente,ind,inval,interr);
+      PrintFormat("  %ds | Ctr/coorte %s%% (n=%I64d) | Ctr/direcionais %s%% (n=%I64d) | sem %s%% | ind/inv/interr %s%%",
+         AbsHorizontes[i],PercentualAbs(contrario,r.Total()),r.Total(),PercentualAbs(contrario,contrario+continuacao),
+         contrario+continuacao,PercentualAbs(sem,r.Total()),PercentualAbs(ind+inval+interr,r.Total()));
+     }
+   if(r.avaliacoes>0)
+     {
+      string texto="";
+      for(int i=0;i<AB_MOTIVOS;i++) if(r.bloqueios[i]>0)
+         texto+=(texto=="" ? "" : " | ")+NomeMotivoAbs(i)+" "+IntegerToString(r.bloqueios[i]);
+      PrintFormat("  Bloqueios não exclusivos sobre %I64d avaliações | %s",r.avaliacoes,texto);
+     }
+  }
+void RelatarEstatisticasAbs()
+  {
+   SAbsEstatistica r;
+   if(detector_abs.Estatistica(CoorteInstancia,0,r)) RelatarCoorteAbs("Instância, janelas mistas",r);
+   for(int i=0;i<AB_JANELAS_ATIVAS;i++)
+      if(detector_abs.Estatistica(CoorteJanela,AbsJanelas[i],r) && r.avaliacoes>0)
+         RelatarCoorteAbs("Formação "+IntegerToString(AbsJanelas[i])+"s",r);
+   SAbsPerfis p;
+   detector_abs.Perfis(p,parametros.janela);
+   PrintFormat("Formação %ds, retidos %d | maduros %I64d incluídos e %d excluídos. Perfil e maturidade usam somente retidos.",
+               parametros.janela,p.retidos,p.maduros.Total(),p.excluidos);
+   RelatarCoorteAbs("Coorte madura com cobertura até os quatro prazos",p.maduros);
+   for(int i=0;i<AB_PERFIS;i++)
+     {
+      int n=(int)p.perfis[i].Total();
+      if(n==0) continue;
+      RelatarCoorteAbs(NomePerfilAbs(i)+(n<20 ? " (amostra pequena)" : ""),p.perfis[i]);
+     }
+  }
+string ParametrosAbs(const SAbsConfig &p)
+  {
+   return StringFormat("janela %ds VR %.2fx dom %.2f%% conc %.2f%% vol %.2f neg %d horários %d amp %d prog %d níveis %d class %.2f%% ref %d base %ds barreiras %d/%d",
+                       p.janela,p.relativo,p.dominancia,p.concentracao,p.volume,p.negocios,p.timestamps,p.amplitude,
+                       p.progresso,p.niveis,p.classificacao,p.amostras,p.observacao,p.contrario,p.rompimento);
+  }
+string DecorridoAbs(ulong de,ulong ate)
+  { return de>0 && ate>=de ? IntegerToString((long)(ate-de))+" ms" : "N/D"; }
+void RelatarHorizontesEvento(const SAbsEvento &e)
+  {
+   SAbsMetricas m=e.origem;
+   SFlowTotals t=m.janela.totais;
+   double maior_lado=m.agressor==Comprador ? t.maior_compra : t.maior_venda;
+   double maior_regiao=m.agressor==Comprador ? m.faixa.maior_compra : m.faixa.maior_venda;
+   Print("  Parâmetros originais | "+ParametrosAbs(e.configuracao)+" | complementares 5/10/15/30s");
+   PrintFormat("  Formação qualidade %s | perfil %s | maior agressor %s/%s%% | maior agressor na faixa %s/%s%% | recepção→detecção %s | detecção→solicitação visual %s",
+      NomeQualidadeAbs(e.qualidade_formacao),m.bloco ? "em bloco" : "sem bloco",NumAbs(maior_lado),
+      RazaoTextoAbs(RazaoFluxo(maior_lado,m.volume_agressor,100)),NumAbs(maior_regiao),RazaoTextoAbs(m.maior_regiao_pct),
+      DecorridoAbs(e.ultimo_recebido_ms,e.deteccao_ms),DecorridoAbs(e.deteccao_ms,e.visual_ms));
+   if(e.relacao.anterior>0)
+     {
+      const string motivos[]={"N/D","filtros falharam","fora da faixa","mudança de contexto"};
+      PrintFormat("  Episódio #%I64d | anterior #%I64d | %s | faixas %s | interseção %I64d ms, IDs %I64d–%I64d (%I64d potenciais) | rearme %s %s | bloqueios %s | novos negócios do lado na faixa %s",
+         e.episodio_id,e.relacao.anterior,e.relacao.mesmo_lado ? "mesmo lado" : "lado oposto",
+         e.relacao.faixas_sobrepostas ? "sobrepostas" : "separadas",e.relacao.tempo_ms,e.relacao.id_de,e.relacao.id_ate,
+         e.relacao.ids_potenciais,motivos[(int)e.relacao.rearme],HoraAbs(e.relacao.rearme_msc),
+         FalhasAbs(e.relacao.filtros_rearme),e.relacao.novos_disponiveis ? IntegerToString(e.relacao.novos_regiao) : "N/D");
+     }
+   int qtd=e.primario==AB_HORIZONTES ? AB_SERIES_OBSERVACAO : AB_HORIZONTES;
+   for(int h=0;h<qtd;h++)
+     {
+      SAbsHorizonte x=e.horizontes[h];
+      PrintFormat("  %ds | %s | original %s | qualidade %s | primeiro toque %s preço %s grupo %I64d–%I64d | prazo %s | prova %s | fronteira fonte %s | disponível local %s (%s) | mesmo lote %s | revisão %s %s",
+         x.segundos,EstadoHorizonte(x),x.resultado==AbsInativo ? "N/D" : NomeEstadoAbs(x.resultado),NomeQualidadeAbs(x.qualidade),
+         HoraAbs(x.toque),x.tem_preco ? PrecoAbs(x.preco) : "N/D",x.primeiro_id,x.ultimo_id,HoraAbs(x.prazo),HoraAbs(x.fronteira),HoraAbs(x.fronteira_fonte),
+         LocalAbs(x.disponibilizado_local),DecorridoAbs(e.deteccao_ms,x.disponibilizado_ms),x.mesmo_lote ? "sim" : "não",
+         NomeEncerramentoAbs(x.motivo),LocalAbs(x.revisado_local));
+      PrintFormat("     trajeto até %s | %s | negócios %I64d BUY %s SELL %s | contrária/favorável %I64d/%I64d t | amplitude %s t último %s | tCtr %s tCont %s | revisão trajeto %s %s",
+         HoraAbs(x.metricas_ate),x.metricas_comprometidas ? "revisado/parcial" : (x.metricas_fechadas ? "coberto" : "em andamento"),
+         x.negocios,NumAbs(x.compra),NumAbs(x.venda),x.exc_contraria,x.exc_favoravel,
+         x.tem_periodo ? IntegerToString(x.maximo-x.minimo) : "N/D",x.tem_ultimo ? PrecoAbs(x.ultimo_preco) : "N/D",
+         x.tempo_contrario>0 ? IntegerToString(x.tempo_contrario)+" ms" : "N/D",
+         x.tempo_continuacao>0 ? IntegerToString(x.tempo_continuacao)+" ms" : "N/D",
+         NomeEncerramentoAbs(x.motivo_metricas),LocalAbs(x.metricas_revisao_local));
+     }
+  }
+
+void RelatarDetalheAbs(const SAbsEvento &ultimo)
+  {
+      Print(DetalhesEvento(ultimo));
+      SAbsMetricas x=ultimo.origem;
+      SFlowTotals t=x.janela.totais;
+      PrintFormat("  %s geração %I64d segmento %I64d sessão %s | janela %ds (%s,%s] | estabilizado %s | IDs %I64d–%I64d | marcador local %s",
+                  ultimo.simbolo,ultimo.geracao,x.janela.qualidade.segmento,HoraAbs(x.sessao.inicio),x.janela.segundos,
+                  HoraAbs(x.janela.qualidade.de_exclusivo),HoraAbs(x.janela.qualidade.ate),HoraAbs(ultimo.estabilizada),
+                  x.id_primeiro,x.id_ultimo,LocalAbs(ultimo.visual_local));
+      PrintFormat("  BUY %s SELL %s total %s classificado %s sem lado %s | dominância %s%% classificação vol/neg %s/%s%% | VR BUY/SELL/freq %s/%s/%s",
+                  NumAbs(t.compra),NumAbs(t.venda),NumAbs(t.Total()),NumAbs(t.Classificado()),NumAbs(t.SemClassificacao()),
+                  RazaoTextoAbs(x.dominancia),RazaoTextoAbs(t.CoberturaVolume()),RazaoTextoAbs(t.CoberturaNegocios()),
+                  RelTextoAbs(x.rel_buy),RelTextoAbs(x.rel_sell),RelTextoAbs(x.rel_freq));
+      PrintFormat("  %d negócios / %d horários | média %s maior %s (%s%%) | picos BUY/SELL %s/%s | principal Delta %s volume %s participação %s%% negócios %d horários %d",
+                  t.negocios,x.timestamps,RazaoTextoAbs(t.Media()),NumAbs(t.maior),RazaoTextoAbs(x.maior_pct),
+                  PrecoAbs(x.pico_buy),PrecoAbs(x.pico_sell),NumAbs(x.nivel.Delta()),NumAbs(x.nivel.Total()),
+                  RazaoTextoAbs(RazaoFluxo(x.nivel.Total(),t.Total(),100)),x.nivel.negocios,x.timestamps_principal);
+      PrintFormat("  Faixa | %d nível(is) | vol. agressor %s | %d negócios (%d do lado) %d horários | duração %I64d ms | bloco %s",
+                  (int)(x.superior-x.inferior+1),NumAbs(x.volume_regiao),x.negocios_regiao,x.negocios_lado_regiao,
+                  x.timestamps_regiao,x.ultima_agressao-x.primeira_agressao,x.bloco ? "sim" : "não");
+      PrintFormat("  Eficiência vol./tick %s / %s | líquido %s | excursão favorável [%I64d–%I64d] e contrária %s | desfecho %s em %s / %s | revisão %s %s / %s",
+                  RazaoTextoAbs(x.por_tick),RazaoTextoAbs(x.por_progresso),x.tem_liquido ? IntegerToString(x.liquido) : "N/D",
+                  x.exc_favoravel_min,x.exc_favoravel_max,x.tem_exc_contraria ? IntegerToString(x.exc_contraria) : "N/D",NomeEstadoAbs(ultimo.resposta),
+                  HoraAbs(ultimo.desfecho_msc),LocalAbs(ultimo.desfecho_local),NomeEncerramentoAbs(ultimo.motivo),
+                  HoraAbs(ultimo.qualidade_msc),LocalAbs(ultimo.qualidade_local));
+   RelatarHorizontesEvento(ultimo);
   }
 void RelatorioAbs()
   {
@@ -550,7 +823,7 @@ void RelatorioAbs()
    origem_abs.TotaisProvisorios(provisorios,volume_provisorio);
    SSessaoCvd sessao;
    detector_abs.Sessao(c.estabilizado_ate,sessao);
-   PrintFormat("WDO ABSORPTION ENGINE 1.09 | %s | %s | %s | build %d | %s %s",
+   PrintFormat("WDO ABSORPTION ENGINE 1.09.1 | %s | %s | %s | build %d | %s %s",
                AccountInfoString(ACCOUNT_COMPANY),AccountInfoString(ACCOUNT_SERVER),
                EnumToString((ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE)),
                (int)TerminalInfoInteger(TERMINAL_BUILD),_Symbol,EnumToString(_Period));
@@ -582,9 +855,9 @@ void RelatorioAbs()
    for(int i=0;i<AB_MOTIVOS;i++) if(d.bloqueios[i]>0)
       motivos+=(motivos=="" ? "" : " | ")+NomeMotivoAbs(i)+" "+IntegerToString(d.bloqueios[i]);
    PrintFormat("Bloqueios com sobreposição | denominador %I64d | %s",d.avaliacoes,motivos);
-   PrintFormat("Eventos C/V %I64d/%I64d | em acompanhamento %d | resposta %I64d continuação %I64d indeterminada %I64d sem desfecho %I64d invalidado %I64d encerrado %I64d",
+   PrintFormat("Transições primárias C/V %I64d/%I64d | em acompanhamento %d | resposta %I64d continuação %I64d indeterminada %I64d sem desfecho %I64d invalidado %I64d encerrado %I64d",
                d.candidatos_buy,d.candidatos_sell,d.ativos,d.respostas,d.continuacoes,d.indeterminadas,d.sem_desfecho,d.invalidados,d.encerrados);
-   PrintFormat("Deduplicação | ativo %I64d | rearme %I64d | retidos %d descartes %I64d saturações %I64d sobrescritas auxiliares %I64d",
+   PrintFormat("Deduplicação | ativo %I64d | rearme %I64d | retidos %d descartes %I64d saturações %I64d descartes normais do anel auxiliar %I64d",
                d.bloqueios[AbAtivo],d.bloqueios[AbRearme],d.retidos,d.removidos,d.saturacoes,d.limite_aux);
    for(int i=0;i<FA_JANELAS;i++)
      {
@@ -594,44 +867,70 @@ void RelatorioAbs()
                      janela.segundos,NomeAgregacao(janela.qualidade.temporal),janela.totais.negocios,
                      janela.qualidade.ate>0 ? NumAbs(janela.totais.Total()) : "N/D",RazaoTextoAbs(janela.DeltaObservado()));
      }
-   long teto=LONG_MAX;
-   for(int n=0;n<8;n++)
-     {
-      SAbsEvento e,ultimo={};
-      for(int i=0;detector_abs.Evento(i,e);i++) if(e.id<teto && e.id>ultimo.id) ultimo=e;
-      if(ultimo.id==0) break;
-      teto=ultimo.id;
-      Print(DetalhesEvento(ultimo));
-      SAbsMetricas x=ultimo.origem;
-      SFlowTotals t=x.janela.totais;
-      PrintFormat("  %s geração %I64d segmento %I64d sessão %s | janela %ds (%s,%s] | estabilizado %s | IDs %I64d–%I64d | marcador local %s",
-                  ultimo.simbolo,ultimo.geracao,x.janela.qualidade.segmento,HoraAbs(x.sessao.inicio),x.janela.segundos,
-                  HoraAbs(x.janela.qualidade.de_exclusivo),HoraAbs(x.janela.qualidade.ate),HoraAbs(ultimo.estabilizada),
-                  x.id_primeiro,x.id_ultimo,LocalAbs(ultimo.visual_local));
-      PrintFormat("  BUY %s SELL %s total %s classificado %s sem lado %s | dominância %s%% classificação vol/neg %s/%s%% | VR BUY/SELL/freq %s/%s/%s",
-                  NumAbs(t.compra),NumAbs(t.venda),NumAbs(t.Total()),NumAbs(t.Classificado()),NumAbs(t.SemClassificacao()),
-                  RazaoTextoAbs(x.dominancia),RazaoTextoAbs(t.CoberturaVolume()),RazaoTextoAbs(t.CoberturaNegocios()),
-                  RelTextoAbs(x.rel_buy),RelTextoAbs(x.rel_sell),RelTextoAbs(x.rel_freq));
-      PrintFormat("  %d negócios / %d horários | média %s maior %s (%s%%) | picos BUY/SELL %s/%s | principal Delta %s volume %s participação %s%% negócios %d horários %d",
-                  t.negocios,x.timestamps,RazaoTextoAbs(t.Media()),NumAbs(t.maior),RazaoTextoAbs(x.maior_pct),
-                  PrecoAbs(x.pico_buy),PrecoAbs(x.pico_sell),NumAbs(x.nivel.Delta()),NumAbs(x.nivel.Total()),
-                  RazaoTextoAbs(RazaoFluxo(x.nivel.Total(),t.Total(),100)),x.nivel.negocios,x.timestamps_principal);
-      PrintFormat("  Faixa | %d nível(is) | vol. agressor %s | %d negócios (%d do lado) %d horários | duração %I64d ms | bloco %s",
-                  (int)(x.superior-x.inferior+1),NumAbs(x.volume_regiao),x.negocios_regiao,x.negocios_lado_regiao,
-                  x.timestamps_regiao,x.ultima_agressao-x.primeira_agressao,x.bloco ? "sim" : "não");
-      PrintFormat("  Eficiência vol./tick %s / %s | líquido %s | excursão favorável [%I64d–%I64d] e contrária %s | desfecho %s em %s / %s | revisão %s %s / %s",
-                  RazaoTextoAbs(x.por_tick),RazaoTextoAbs(x.por_progresso),x.tem_liquido ? IntegerToString(x.liquido) : "N/D",
-                  x.exc_favoravel_min,x.exc_favoravel_max,x.tem_exc_contraria ? IntegerToString(x.exc_contraria) : "N/D",NomeEstadoAbs(ultimo.resposta),
-                  HoraAbs(ultimo.desfecho_msc),LocalAbs(ultimo.desfecho_local),NomeEncerramentoAbs(ultimo.motivo),
-                  HoraAbs(ultimo.qualidade_msc),LocalAbs(ultimo.qualidade_local));
-     }
+   RelatarEstatisticasAbs();
    MedirRelatorio("Captura",tempo_captura); MedirRelatorio("Leitura",p.leitura);
    MedirRelatorio("Agregação",p.agregacao); MedirRelatorio("Avaliação",p.avaliacao);
-   MedirRelatorio("Eventos/observação",p.eventos); MedirRelatorio("Evidências",p.evidencias);
+   MedirRelatorio("Observação por horizonte",p.eventos); MedirRelatorio("Evidências",p.evidencias);
+   MedirRelatorio("Estatísticas",p.estatisticas); MedirRelatorio("Episódios",p.episodios);
    MedirRelatorio("Buffers",tempo_buffers); MedirRelatorio("Objetos/painel",tempo_visual);
+   MedirRelatorio("Painel",tempo_painel); MedirRelatorio("Marcadores",tempo_marcadores);
    MedirRelatorio("Solicitação de redesenho",tempo_redesenho); MedirRelatorio("Ciclo completo",tempo_ciclo);
    PrintFormat("Memória estimada | captura %I64d B detector_abs/agregação %I64d B buffers %I64d B",
                origem_abs.BytesBuffers(),detector_abs.Bytes(),(long)nbar*15*sizeof(double));
+  }
+
+void PedirRetidosAbs()
+  {
+   OrdenarEventosAbs();
+   ArrayResize(fila_relatorio,ArraySize(eventos_ordenados));
+   ArrayCopy(fila_relatorio,eventos_ordenados);
+   relatorio_lido=0; relatorio_ausentes=0;
+   PrintFormat("Eventos retidos | %d IDs solicitados | emissão em lotes",ArraySize(fila_relatorio));
+  }
+void PedirGeracoesAbs()
+  {
+   SAbsDados d;
+   detector_abs.Dados(d);
+   proxima_geracao_relatorio=d.geracao;
+   proximo_contexto_relatorio=detector_abs.UltimoContexto();
+   PrintFormat("Gerações e coortes de sessão/segmento | %s | descartadas %I64d gerações e %I64d coortes de sessão/segmento",
+               _Symbol,d.geracoes_descartadas,d.contextos_descartados);
+  }
+void ProgredirRelatoriosAbs()
+  {
+   int total=ArraySize(fila_relatorio);
+   if(relatorio_lido<total)
+     {
+      long chave=fila_relatorio[total-1-relatorio_lido++];
+      SAbsEvento e;
+      if(detector_abs.Evento((int)(chave%512),e) && e.id==chave/512) RelatarDetalheAbs(e);
+      else relatorio_ausentes++;
+      if(relatorio_lido==total)
+        {
+         PrintFormat("Eventos retidos | %d emitidos | %d saíram da retenção após o pedido",
+                      total-relatorio_ausentes,relatorio_ausentes);
+         ArrayResize(fila_relatorio,0);
+        }
+     }
+   if(proxima_geracao_relatorio>0)
+     {
+      SAbsGeracao r;
+      if(!detector_abs.Geracao(proxima_geracao_relatorio--,r)) proxima_geracao_relatorio=0;
+      else
+        {
+         PrintFormat("Geração %I64d | %s | corte %s até %s | local %s até %s | %s",
+                      r.id,r.motivo==AbNenhum ? "Inicialização" : NomeEncerramentoAbs(r.motivo),
+                      HoraAbs(r.inicio),HoraAbs(r.fim),LocalAbs(r.inicio_local),LocalAbs(r.fim_local),ParametrosAbs(r.parametros));
+         RelatarCoorteAbs("Geração "+IntegerToString(r.id),r.estatistica);
+        }
+     }
+   else if(proximo_contexto_relatorio>0)
+     {
+      SAbsContexto r;
+      if(!detector_abs.Contexto(proximo_contexto_relatorio--,r)) proximo_contexto_relatorio=0;
+      else RelatarCoorteAbs(StringFormat("%s | geração %I64d segmento %I64d sessão %s formação %ds",
+                                          _Symbol,r.geracao,r.segmento,HoraAbs(r.sessao),r.janela),r.estatistica);
+     }
   }
 
 string servidor,empresa;
@@ -650,7 +949,8 @@ bool MontarContexto(const PropriedadesFluxo &p)
    if(prefixo!="") ObjectsDeleteAll(0,prefixo+"ev");
    ZeroMemory(ids_marcadores); ZeroMemory(provas); ZeroMemory(barras_publicadas);
    publicadas_n=0; provas_n=0; provas_de=0; frente_contigua=0; de_contiguo=0;
-   revisao_publicada=-1; revisao_marcadores=-1;
+   revisao_publicada=-1; revisao_marcadores=-1; revisao_lista=-1; refazer_marcadores=true;
+   ArrayResize(fila_relatorio,0); proxima_geracao_relatorio=0; proximo_contexto_relatorio=0;
    LimparBuffers();
    return true;
   }
@@ -693,8 +993,11 @@ void CicloAbs()
      {
       ultima_visual=agora;
       antes=GetMicrosecondCount();
-      bool mudou=Marcadores();
-      if(Painel(agora)) mudou=true;
+      bool mudou=Painel(agora);
+      ulong inicio_marcadores=GetMicrosecondCount();
+      tempo_painel.Somar(inicio_marcadores-antes);
+      if(Marcadores()) mudou=true;
+      tempo_marcadores.Somar(GetMicrosecondCount()-inicio_marcadores);
       tempo_visual.Somar(GetMicrosecondCount()-antes);
       if(mudou)
         {
@@ -704,6 +1007,7 @@ void CicloAbs()
         }
      }
    tempo_ciclo.Somar(GetMicrosecondCount()-inicio);
+   ProgredirRelatoriosAbs();
   }
 
 int OnInit()
@@ -719,7 +1023,8 @@ int OnInit()
    config_captura.bloco_ms=30000; config_captura.buffer=AB_CAPTURA; config_captura.orcamento_ms=10;
    config_captura.minutos=0; config_captura.estabilizacao_ms=(int)Estabilizacao;
    if(!parametros.Valida() || !config_captura.Valida() || Estabilizacao==Estabilizar0 ||
-      IntervaloCapturaMs<10 || IntervaloCapturaMs>1000 || AtualizacaoVisualMs<100 || AtualizacaoVisualMs>10000)
+      IntervaloCapturaMs<10 || IntervaloCapturaMs>1000 || AtualizacaoVisualMs<100 || AtualizacaoVisualMs>10000 ||
+      FontePainelAbs<9 || FontePainelAbs>12)
      {
       Print("WDO Absorption | configuração inválida. Revise janelas, limiares, estabilização e intervalos.");
       return INIT_PARAMETERS_INCORRECT;
@@ -732,7 +1037,7 @@ int OnInit()
       return INIT_FAILED;
      }
    prefixo=StringFormat("WDO.ABS.%I64u.%I64u.",GetTickCount64(),GetMicrosecondCount());
-   IndicatorSetString(INDICATOR_SHORTNAME,"WDO ABSORPTION ENGINE 1.09 ("+_Symbol+")");
+   IndicatorSetString(INDICATOR_SHORTNAME,"WDO ABSORPTION ENGINE 1.09.1 ("+_Symbol+")");
    IndicatorSetInteger(INDICATOR_DIGITS,digitos);
    if(!EventSetMillisecondTimer(IntervaloCapturaMs))
       Print("WDO Absorption | timer indisponível. Coleta disparada por OnCalculate.");
@@ -768,6 +1073,7 @@ int OnCalculate(const int rates_total,const int prev_calculated,const datetime &
       for(int i=prev_calculated;i<rates_total;i++) LimparBarra(i);
       if(nova!=abertura_atual)
         {
+         refazer_marcadores=true;
          LimparBarra(rates_total-1);
          revisao_publicada=-1;
          // Mantém a projeção limitada também quando o total de barras do gráfico não aumenta.
@@ -784,7 +1090,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
   {
    if(!indicador_abs_pronto || !ExibirPainel) return;
    ulong agora=GetTickCount64();
-   if(id==CHARTEVENT_CHART_CHANGE) { ultima_visual=0; return; }
+   if(id==CHARTEVENT_CHART_CHANGE) { ultima_visual=0; refazer_marcadores=true; return; }
    string raiz=prefixo+"pb";
    if(id!=CHARTEVENT_OBJECT_CLICK || StringFind(sparam,raiz)!=0) return;
    int botao=(int)StringToInteger(StringSubstr(sparam,StringLen(raiz)));
@@ -807,7 +1113,12 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
         }
       else confirma_ate=agora+4000;
      }
-   else if(botao==1) RelatorioAbs();
+   else if(botao==1)
+     {
+      if(aba==2) PedirRetidosAbs();
+      else if(aba==4) PedirGeracoesAbs();
+      else RelatorioAbs();
+     }
    else if(botao==2)
      {
       int proximo=parametros.IndiceJanela()%AB_JANELAS_ATIVAS;
@@ -815,8 +1126,14 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
       long corte=SymbolIsSynchronized(_Symbol) && SymbolInfoTick(_Symbol,tick) ? tick.time_msc : 0;
       if(detector_abs.AlterarJanela(AbsJanelas[proximo],corte,TimeLocal(),agora)) detector_abs.Configuracao(parametros);
      }
-   else if(botao==3) { aba=(aba+1)%3; pagina=0; }
+   else if(botao==3) { aba=(aba+1)%5; pagina=0; }
    else if(botao==4) pagina++;
    else if(botao==5) { diminuido=true; pagina=0; }
+   else if(botao==6)
+     {
+      horizonte_visual=horizonte_visual<0 ? (parametros.observacao==5 ? 1 : 0) : (horizonte_visual+1)%AB_HORIZONTES;
+      refazer_marcadores=true;
+     }
+   else if(botao==7) { filtro_visual=(filtro_visual+1)%8; refazer_marcadores=true; }
    ultima_visual=0;
   }

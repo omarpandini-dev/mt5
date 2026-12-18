@@ -14,7 +14,8 @@
 | 04.1 | Correção da exibição do Delta negativo | Implementação e testes concluídos / validação visual em pregão pendente |
 | 05 | Delta e CVD | WDOF27 M1 Clear avaliado pelo usuário em 16/12/2026 |
 | 05.1 | Auditoria e ajustes do Delta e CVD | Entrega 1.08.1 / validação em pregão pendente |
-| 06 | Motor de absorção | Entrega 1.09 / validação em pregão pendente |
+| 06 | Motor de absorção | 1.09 avaliada preliminarmente no WDO da Clear em 18/12/2026 |
+| 06.1 | Auditoria e refinamento da absorção | Entrega 1.09.1 / validação em pregão pendente |
 | 07 | Score e regiões de defesa | Pendente |
 | 08 | Livro de ofertas e liquidez | Pendente |
 | 09 | Possíveis icebergs | Pendente |
@@ -648,3 +649,106 @@ As quatro cargas de negócios cobrem preço único, muitos níveis, horário id�
 6. **Outros feeds.** Repita as coletas separadamente em WDO Clear, DOL Clear, WDO BTG e DOL BTG. Compare somente as evidências de cada feed e avalie os limiares de volume por contrato.
 
 Permanecem pendentes a leitura externa dos buffers do CVD, a validação do isolamento do seu RESET em pregão e as coletas independentes em DOL e BTG das etapas anteriores. A conferência explícita dos hashes dos motores foi concluída nesta entrega.
+
+## ETAPA 06.1 — AUDITORIA DO WDO ABSORPTION ENGINE 1.09.1
+
+**18/12/2026 · IMPLEMENTAÇÃO CONCLUÍDA / VALIDAÇÃO EM PREGÃO PENDENTE.** A versão 1.09.1 acompanha os candidatos da regra original em 5, 10, 15 e 30 segundos, registra a qualidade por horizonte, detalha relações entre episódios e permite inspecionar a amostra retida. O próximo escopo previsto é a Etapa 07, score e regiões de defesa.
+
+### Integridade e arquivos
+
+- [AbsorptionEngine.mqh](AbsorptionEngine.mqh) mantém a detecção da 1.09 e acrescenta observação, snapshots de configuração e contadores. [AbsorptionAudit.mqh](AbsorptionAudit.mqh) define contratos de horizonte, coortes, interseção e geometria. O [indicador](WDO_Absorption.mq5) e seu [EX5](WDO_Absorption.ex5) apresentam os resultados.
+- [Suíte de auditoria](tests/AbsorptionAuditoriaTestes.mq5), [EX5 da suíte](tests/AbsorptionAuditoriaTestes.ex5) e [registro de verificação](tests/verificacao-etapa061.log) documentam os resultados. As suítes e binários históricos foram preservados.
+- O [backup 1.09](backup-1.09.zip) inclui 35 entradas, extraídas em diretório isolado e comparadas por SHA-256 antes das alterações. SHA-256 do ZIP `97149F025F28DE94DFCF12DB52D0F0910FF9D85EA3B870D735941130E89D2909`.
+
+| Motor ou indicador protegido | SHA-256 antes e depois |
+| --- | --- |
+| `OrderFlow.mqh` | `75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981` |
+| `FlowAggregation.mqh` | `42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8` |
+| `DeltaCVD.mqh` | `15170E8006064D249D27DC78019A5E5C4DCBC3A7029CB833A1162C76077843D5` |
+| `WDO_Diagnostico.mq5` | `1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132` |
+| `WDO_CVD_Delta.mq5` | `556698C8F8F04EBB95EE830F6E835A67E7F43D336313CBBDD3FF2B41E69C2378` |
+
+### Relatório da 1.09 em 18/12/2026
+
+Foi conferido o relatório original de `17:21:15.482` no diário local `MQL5/logs/20261218.log`. A Clear (XP Investimentos CCTVM) forneceu o WDOF27 em M1, servidor ClearInvestimentos-DEMO, build 6410, grade de 0,5, captura de 50 ms e estabilização de 500 ms. O primeiro negócio observado foi às 12:17:31.642 e a fronteira estabilizada foi 17:21:12.729, aproximadamente 5 h e 3 min de amostra. O segmento 1 estava `OFConsistente`. Os 60.507 negócios lidos eram válidos e o último ID era 60.507. O relatório apontou zero perdas, pendências ou provisórios, 412 evidências pré-publicação e zero evidências tardias ou indisponíveis. Os 10.507 descartes auxiliares coincidem com `60.507 − 50.000`, o descarte normal de posições antigas em um anel cheio.
+
+Das 47.962 janelas distintas em 271.798 ciclos, 47.951 eram elegíveis (99,98% da amostra) e 47.740 foram bloqueadas. Os 222 candidatos correspondem a 96 compradores e 126 vendedores. Há 32 respostas contrárias (14,41%), 18 continuações (8,11%) e 172 expirações (77,48%). Entre os 50 desfechos direcionais, 32/50 foram respostas contrárias e 18/50 foram continuações. Trata-se de estatística descritiva de janelas e gerações misturadas. O diário não contém a sequência integral dos 222 episódios, as janelas intermediárias de cada rearme ou os negócios posteriores necessários para os horizontes complementares.
+
+| Bloqueios observados, sobre 47.962 avaliações | Ocorrências |
+| --- | ---: |
+| Volume relativo, dominância, amplitude e concentração | 35.715, 16.366, 11.810 e 11.517 |
+| Progresso, volume agressor e persistência | 10.938, 8.303 e 1.394 |
+| Negócios, referência, ordem temporal e classificação | 876, 594, 151 e 107 |
+| Janela e qualidade | 11 e 11 |
+| Episódio ativo, rearme e fronteira de configuração/RESET | 1.334, 589 e 232 |
+
+As rubricas se sobrepõem. As identidades verificadas foram `96 + 126 = 222`, `32 + 18 + 172 = 222`, `47.740 + 222 = 47.962` e `47.951 + 11 = 47.962`, com elegibilidade e bloqueio medindo propriedades diferentes. Na 1.09, a geração começa em 1 e sobe com RESET ou mudança interativa de janela. Os detalhes registram geração 13 com janela de 10 s e geração 14 com 15 s, corte 17:17:15.734. O número 14, por si só, deixa indeterminado quantos dos 13 incrementos foram RESETs manuais.
+
+### Casos individuais e conclusões
+
+| Registro | Verificação |
+| --- | --- |
+| #215 | SELL agressor de 3.020 em volume total de 3.418, Delta −2.622, VR 19,64× e SELL relativo 140,47×. O maior negócio de 3.008 representa 88,00% do total e 99,60% da agressão vendedora. A faixa de 5.672,0 concentrou 100% das vendas e recebeu agressão em 11 horários ao longo de 9.954 ms. É um caso simultaneamente em bloco e persistente por horário. |
+| #217 → #218 | Ambos BUY agressor e SELL passivo inferido em 5.672,0, 10 s, geração 13, segmento 1. As formações compartilham 2.031 ms e o intervalo potencial de IDs 59.585–59.590. O prazo primário de #217 terminou às 17:10:58.838 e a janela de #218 terminou às 17:11:01.807. A repetição é compatível com rearme após o prazo, mas o diário deixa o motivo intermediário indeterminado. |
+| #220 | A janela tinha Delta +420, agressão de 686, VR 4,07×, concentração 81,49% e amplitude 1 tick. O progresso pontual era N/D, com intervalo conservador [0,1]. Todo o intervalo passa pelo máximo de 1 tick. [0,2] atravessa o limite e é bloqueado. |
+| #221 | O diário distingue progresso líquido direcional de 1 tick e excursão favorável de 2 ticks. A excursão mede o extremo visitado, e o progresso usa os grupos extremos no tempo. |
+| #222 | Geração 14 e formação de 15 s, SELL agressor em 5.671,0. BUY 31, SELL 1.202, total 1.233, Delta −1.171, VR 3,08×, concentração 61,40%, amplitude e progresso de 1 tick e 19 horários na região. |
+
+Os seis registros da tabela expiraram em 5 s com cobertura, conforme o diário. Os resultados de 10/15/30 s permanecem N/D para a amostra de pregão. Os testes usam distribuições sintéticas identificadas. O perfil de bloco conserva o critério estrito de maior agressão individual acima de 50% do lado na faixa. Os perfis incluem participação do maior no total, maior do lado, maior do lado na faixa, persistência em horários e distribuição experimental. O perfil distribuído exige persistência e ausência de concentração em bloco. Os perfis podem se sobrepor.
+
+### Tempo, horizontes e qualidade
+
+- **Formação.** Os padrões permanecem 50 ms, 500 ms e 50.000 negócios, janela 10 s, VR 3×, dominância 70%, concentração 60%, volume agressor 100, 10 negócios, 3 horários, amplitude 2 ticks, progresso 1 tick, 1 nível, classificação 95% e mediana de 20 a 60 blocos. A persistência da 1.09 ficava sem cálculo quando a amplitude já bloqueava a janela. O diagnóstico agora distingue requisito anterior, filtro pendente de avaliação e métrica N/D. Um intervalo de progresso conhecido é exibido explicitamente.
+- **Acompanhamento.** Cada candidato guarda uma formação, o snapshot e quatro resultados de horizonte. Com padrão de 5 s, o horizonte de 5 s é também o primário. Instâncias com prazo primário personalizado conservam esse prazo em um resultado adicional interno. As barreiras padrão ficam a 2 ticks das bordas. Em cada horizonte, a primeira barreira estável em `(fim da formação, prazo]` decide o desfecho. Um toque aos 8 s pode resolver 10/15/30 s, enquanto o de 5 s conserva sua eventual expiração. Barreira dupla no mesmo grupo gera indeterminação. Os resultados primários continuam governando o rearme.
+- **Cobertura e relógios.** A expiração exige a fronteira estabilizada até o prazo. O primeiro toque exige cobertura até o grupo correspondente. Os registros separam fim da formação, fronteira da fonte, prova exigida, mercado do toque, disponibilidade local e solicitação visual. Durações locais usam relógio monotônico. O grupo pode ser marcado como recebido no lote da detecção e só participa de desfechos com cobertura. As métricas do trajeto completo incluem excursões relativas às bordas, amplitude, volume e negócios. O último preço e o preço da primeira barreira ficam N/D se o grupo não determina um valor único.
+- **Revisões.** Falha após primeiro toque pode comprometer apenas o trajeto completo. A revisão na formação ou referência original alcança todos os horizontes que dependem dela. Evidência no acompanhamento altera apenas os recortes atingidos. Primeiro resultado, timestamp e métricas de formação ficam preservados. O estado corrente e os contadores mudam para refletir a revisão. IDs de negócio perdidos, evidências indisponíveis e descarte normal têm diagnósticos distintos.
+- **Configuração e retenção.** A mudança interativa de janela encerra o primário pendente conforme a 1.09 e conserva os horizontes complementares antigos com seu snapshot. RESET interrompe os acompanhamentos ainda abertos. Trocas de sessão e segmento encerram observações que não podem continuar com a cobertura antiga. A retenção é de 500 eventos. Um slot com resultado ainda pendente permanece protegido e pode bloquear uma nova admissão em saturação, com contador explícito. Um resultado concluído pode sair da retenção mesmo se houver métricas complementares de trajetória ainda em curso. A fonte e o fluxo são compartilhados.
+- **Episódios.** Uma fila de episódios ativos mantém a regra da 1.09. Para cada novo candidato, o motor pode vincular o anterior relevante do mesmo segmento e intervalo de sessão, indicando lado, interseção de faixa, tempo, IDs potenciais, último rearme e negócios novos do lado agressor na faixa, quando verificáveis. O vínculo é diagnóstico e não interfere na regra. Há uma fila independente de acompanhamento para evitar varrer toda a retenção a cada avanço.
+
+### Estatísticas, interface e compatibilidade
+
+O relatório resumido mostra instância e janelas de formação. A opção **Gerações** detalha parâmetros, cortes, sessão e segmento, com retenção explícita de 64 gerações e 128 contextos e contadores de descarte. Cada horizonte tem contagens exclusivas de pendentes, respostas contrárias, continuações, sem desfecho, indeterminados, invalidados e interrompidos. O denominador de respostas direcionais é respostas mais continuações. A comparação adicional usa retidos com prova de cobertura integral nos quatro prazos e mostra incluídos e excluídos. Perfis e coorte madura consultam a retenção, enquanto totais da instância e das janelas sobrevivem ao descarte. No diário, as transições primárias legadas são exibidas à parte dos estados correntes por horizonte.
+
+O painel tem Resumo, Critérios, Eventos, Horizontes e Estatísticas. **Listar** em Eventos emite detalhes retidos em lotes mediante solicitação. **Gerações** em Estatísticas usa o mesmo princípio. Um marcador por candidato mantém o preço e horário originais. Círculo vazado é pendente, círculo preenchido é resposta contrária, cruz é continuação, traço é expiração, interrogação é indeterminação, exclamação é invalidado e losango é interrompido. O seletor visual começa no primário e os filtros começam em Todos. A projeção de preço/tempo verifica a interseção em pixels com o painel e oculta o glifo quando necessário. Minimizando, redimensionando, deslocando ou alterando a escala a projeção é revista. A prioridade de clique dos botões é independente da ordem de desenho. [Coordenadas do gráfico](https://www.mql5.com/en/docs/chart_operations/charttimepricetoxy) [Prioridade de clique](https://www.mql5.com/en/book/applications/objects/objects_z_order)
+
+Os buffers **0 a 14** preservam o contrato da Etapa 06. Incluem o estado primário, sinais, `EMPTY_VALUE`, contagem de retidos e maior ID por candle. A janela de visualização e o horizonte escolhido são independentes do cálculo. A API interna `Evento` fornece resultados individuais. A suíte inclui o modo `ConferirBuffersExternos`, que solicita os 15 índices no terminal via `iCustom/CopyBuffer` e registra quantos estão acessíveis. Leitura de índices vazios, inspeção de valores de eventos e validação gráfica são verificações diferentes. [CopyBuffer](https://www.mql5.com/en/docs/series/copybuffer)
+
+### Verificações, compilação e desempenho
+
+Os testes rodaram com dados sintéticos no modo de cálculo matemático do MT5 portátil 6380. Os 12 candidatos e a linha de totais da comparação determinística coincidiram entre a fonte 1.09 restaurada e a 1.09.1. Foram conferidos IDs, lados, tempos, preço, faixa, volume, Delta, volume relativo, concentração, amplitude, persistência, progresso e o desfecho primário. As diferenças previstas sob saturação são testadas isoladamente. [Registro completo](tests/verificacao-etapa061.log) [Cálculo matemático no MT5](https://www.mql5.com/en/book/automation/tester/tester_math_calc)
+
+| Suíte | Total | Aprovados | Reprovados | Não executados |
+| --- | ---: | ---: | ---: | ---: |
+| Captura | 102 | 102 | 0 | 0 |
+| Agregação | 51 | 51 | 0 | 0 |
+| Delta a 11 pt | 16 | 16 | 0 | 0 |
+| Delta/CVD | 63 | 63 | 0 | 0 |
+| Auditoria anterior 05.1 | 63 | 54 | 9 | 0 |
+| Absorção da Etapa 06, sobre o motor refinado | 65 | 65 | 0 | 0 |
+| Cargas anteriores | 17 | 17 | 0 | 0 |
+| Delta a 9 pt, rodada adicional | 16 | 16 | 0 | 0 |
+| Auditoria 06.1 | 59 | 59 | 0 | 0 |
+| Cargas de absorção na 06.1 | 6 | 6 | 0 | 0 |
+
+As nove falhas repetem as expectativas de geometria do CVD a 11/12 pt em DPI 120. A rodada de 9 pt passou em DPI 120. A combinação histórica de 9 pt a DPI 96 não foi reexecutada. A geometria da 06.1 foi ensaiada em memória com DPI 96/120/144 e fontes 9/11/12. A tentativa no terminal gráfico isolado carregou o script e os parâmetros em IBOV M1, sem emissão de resultados de `CopyBuffer`. Clique, sobreposição efetiva, zoom, tooltips e leitura externa de eventos permanecem pendentes.
+
+| Carga | 1.09 restaurada, total (ms) | 1.09.1, total (ms) | 1.09.1, média / pico incremental (ms) |
+| --- | ---: | ---: | ---: |
+| 1.000 negócios | 0,993 | 0,979 | 0,466 / 0,474 |
+| 10.000 negócios | 8,863 | 8,505 | 0,413 / 0,640 |
+| 50.000 negócios | 82,356 | 75,021 | 0,753 / 1,231 |
+| 100.000 negócios | 107,342 | 137,375 | 0,682 / 1,705 |
+| 120 episódios | 12,837 | 12,356 | 0,071 / 0,087 |
+| Carga adicional de 160 candidatos e 8 acompanhamentos simultâneos | — | 9,369 | 0,052 / 0,087 |
+
+Uma repetição da carga de 100.000 no mesmo terminal registrou 129,458 ms e pico de 4,322 ms com a 1.09.1. A carga adicional incluiu cinco gerações, reentregas e evidência tardia. Reteve 24 eventos e descartou 136 finalizados. Nessa carga, a observação de horizontes mediu média de 0,001 ms e pico de 0,006 ms. Nos recortes sintéticos comparados, o motor com agregação e capacidade de 500 eventos passou de 23.515.640 B para 26.989.144 B, acréscimo estimado de 3,31 MiB, além da captura e dos buffers. Nos dados reais da 1.09, o ciclo completo teve média de 0,219 ms, P95 ≤ 1 ms, P99 ≤ 5 ms e pico de 22,955 ms. O painel teve média de 0,701 ms e pico de 22,904 ms. A estimativa real total era 37,08 MiB. A 1.09.1 mede acompanhamento, episódios, estatísticas, evidências, painel, marcadores, buffers e solicitação de redesenho separadamente. Os tempos reais da versão refinada permanecem pendentes.
+
+O indicador e a suíte compilaram com **0 erros e 0 avisos** na Clear **6410** e no BTG **6380**. Os EX5 distribuídos vieram da Clear. O título usa **1.09.1** e a propriedade numérica do MetaEditor usa **1.091**. Nenhuma instalação principal foi substituída.
+
+### Roteiro de validação em pregão
+
+- Instale o EX5 1.09.1 em uma subpasta de `MQL5\Indicators` e anexe ao WDO vigente da Clear em M1. Confira captura de 50 ms, estabilização de 500 ms, janela de 10 s e painel.
+- Aguarde o aquecimento. Mantenha a configuração por ao menos 60 minutos e gere os relatórios resumido, por geração e de eventos retidos.
+- Compare os quatro horizontes, a coorte madura e os horários dos desfechos. Inspecione episódios do mesmo preço, razões de rearme, marcadores, filtros, cliques, zoom, scroll, resize e tooltips.
+- Depois de preservar o diagnóstico da coleta, mude para 15 s, gere novo relatório e confirme o tratamento dos acompanhamentos antigos. Teste RESET em duas etapas e confira o corte e a revisão dos pendentes.
+- Leia os buffers externamente. Repita em amostras independentes de WDO Clear, DOL Clear, WDO BTG e DOL BTG. O diário de 18/12 descreve a 1.09 da Clear. Os resultados de preço são descritivos e a 1.09.1 aguarda avaliação de pregão e calibração estatística.
