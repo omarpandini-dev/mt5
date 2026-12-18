@@ -1,0 +1,130 @@
+﻿ETAPA 06 | WDO ABSORPTION ENGINE 1.09 | 18/12/2026 | horário UTC-03:00
+Execução em cálculo matemático no MT5 portátil 5.0.0.6380, com geração sintética em memória. O indicador gráfico ficou fora do ensaio.
+
+COMPILAÇÕES FINAIS | fontes idênticas nos dois diretórios de compilação e na entrega.
+2026-12-18 08:02:31 -03:00 | Clear 6410 | C:\Program Files\Clear Investimentos MT5 Terminal\MetaEditor64.exe | WDO_Absorption.mq5 | Result: 0 errors, 0 warnings, 6292 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO06-Clear\WDO_Absorption.ex5
+2026-12-18 08:02:37 -03:00 | Clear 6410 | C:\Program Files\Clear Investimentos MT5 Terminal\MetaEditor64.exe | tests/AbsorptionEngineTestes.mq5 | Result: 0 errors, 0 warnings, 5489 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO06-Clear\tests\AbsorptionEngineTestes.ex5
+2026-12-18 08:02:31 -03:00 | BTG 6380 | C:\Program Files\Banco BTG Pactual MetaTrader 5\MetaEditor64.exe | WDO_Absorption.mq5 | Result: 0 errors, 0 warnings, 6693 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO06-BTG\WDO_Absorption.ex5
+2026-12-18 08:02:37 -03:00 | BTG 6380 | C:\Program Files\Banco BTG Pactual MetaTrader 5\MetaEditor64.exe | tests/AbsorptionEngineTestes.mq5 | Result: 0 errors, 0 warnings, 5304 ms elapsed, cpu='X64 Regular' | C:\Users\mzo_p\AppData\Local\Temp\WDO06-BTG\tests\AbsorptionEngineTestes.ex5
+Adaptador Executar06.mq5 | MetaEditor Clear 6410 | 0 erros, 0 avisos | C:\Users\mzo_p\AppData\Local\Temp\WDO06-Ensaio\tests\Executar06.ex5
+EX5 da Clear entregue | WDO_Absorption.ex5 | SHA-256 AEB1DF13056985629472972168AD8877CD8A486EE257AF1A831AC48AFEC16953
+EX5 da Clear entregue | tests/AbsorptionEngineTestes.ex5 | SHA-256 5CE8014998785F3CB324AD2EA83057C024421B500A1A9FA1F7A0EC63EB85C744
+
+REGRESSÃO | adaptadores já usados na Etapa 05.1, executados novamente em 18/12. Fontes originais das cinco suítes e três motores conferidos por SHA-256 contra as cópias compiladas.
+11 pt (principal): captura 102/102, agregação 51/51, Delta 16/16, Delta/CVD 63/63, auditoria 05.1 54/63. Cargas de agregação, Delta/CVD e auditoria 4/4 em cada suíte, total 12/12. Nenhum caso planejado da regressão ficou sem execução.
+9 pt (rodada adicional): Delta 16/16. Nesta máquina o DPI foi 120, com largura de preço medida em 59 px a 9 pt e 74 px a 11 pt. A ocorrência histórica de 15/16 a 9 pt e DPI 96 consta em verificacao-etapa051.log.
+As nove falhas da auditoria correspondem aos casos 52–55 e 57–61 de layout. As expectativas usam larguras fixas a 11 e 12 pt. A execução histórica a DPI 96 registrou 63/63. O ambiente atual não repetiu essa combinação.
+Registros do terminal isolado | C:\Users\mzo_p\AppData\Local\Temp\WDO06-Matematica\Tester\Agent-127.0.0.1-3000\logs\20261218.log
+
+CS	0	07:39:34.802	Executar041	OF03.3 RESULTADO 102/102
+CS	0	07:39:34.803	Executar041	OF04 RESULTADO 51/51
+CS	0	07:39:35.091	Executar041	OF04 CARGAS 4/4
+CS	0	07:39:35.105	Executar041	OF04.1 INSPEÇÃO 308 px | fonte 11 | DPI 120 | fonte medida sim | preço 74 px | célula Delta -75.00 presente não
+CS	0	07:39:35.105	Executar041	OF04.1 RESULTADO 16/16
+CS	0	07:39:42.607	Executar051	OF05 RESULTADO 63/63
+CS	0	07:39:42.607	Executar051	OF05 CARGAS 4/4
+CS	0	07:39:42.609	Executar051	OF05.1 52 FALHOU | Layout em memória 280 px, 11 pt, quatro alturas/modos
+CS	0	07:39:42.609	Executar051	OF05.1 53 FALHOU | Layout em memória 308 px, 11 pt, quatro alturas/modos
+CS	0	07:39:42.609	Executar051	OF05.1 54 FALHOU | Layout em memória 360 px, 11 pt, quatro alturas/modos
+CS	0	07:39:42.609	Executar051	OF05.1 55 FALHOU | Layout em memória 420 px, 11 pt, quatro alturas/modos
+CS	0	07:39:42.610	Executar051	OF05.1 57 FALHOU | Layout em memória 280 px, 12 pt, quatro alturas/modos
+CS	0	07:39:42.610	Executar051	OF05.1 58 FALHOU | Layout em memória 308 px, 12 pt, quatro alturas/modos
+CS	0	07:39:42.610	Executar051	OF05.1 59 FALHOU | Layout em memória 360 px, 12 pt, quatro alturas/modos
+CS	0	07:39:42.610	Executar051	OF05.1 60 FALHOU | Layout em memória 420 px, 12 pt, quatro alturas/modos
+CS	0	07:39:42.610	Executar051	OF05.1 61 FALHOU | Layout em memória 600 px, 12 pt, quatro alturas/modos
+CS	0	07:39:42.645	Executar051	OF05.1 RESULTADO 54/63
+CS	0	07:39:42.645	Executar051	OF05.1 CARGAS 4/4
+CS	0	07:39:49.560	Executar041	OF03.3 RESULTADO 102/102
+CS	0	07:39:49.561	Executar041	OF04 RESULTADO 51/51
+CS	0	07:39:49.731	Executar041	OF04 CARGAS 4/4
+CS	0	07:39:49.739	Executar041	OF04.1 INSPEÇÃO 308 px | fonte 9 | DPI 120 | fonte medida sim | preço 59 px | célula Delta -75.00 presente não
+CS	0	07:39:49.739	Executar041	OF04.1 RESULTADO 16/16
+
+ETAPA 06 | DETERMINÍSTICOS E CARGAS
+
+CS	0	08:02:34.199	Executar06	OF06 01 OK | Configuração padrão válida
+CS	0	08:02:34.199	Executar06	OF06 02 OK | BUY forte com preço parado infere SELL passivo
+CS	0	08:02:34.199	Executar06	OF06 03 OK | Amplitude e progresso válidos em zero, eficiência com denominador convencional
+CS	0	08:02:34.199	Executar06	OF06 04 OK | Referência anterior, aquecida, com medidas laterais e de frequência
+CS	0	08:02:34.199	Executar06	OF06 05 OK | Região de um nível, quantidade por lado e persistência
+CS	0	08:02:34.199	Executar06	OF06 06 OK | Reentrega não reconta negócios, janela ou evento
+CS	0	08:02:34.199	Executar06	OF06 07 OK | Janela sobreposta conserva evento e conta duplicata evitada
+CS	0	08:02:34.199	Executar06	OF06 08 OK | SELL forte com preço parado infere BUY passivo e Delta simétrico
+CS	0	08:02:34.199	Executar06	OF06 09 OK | Forte compra que avança bloqueia amplitude e progresso
+CS	0	08:02:34.199	Executar06	OF06 10 OK | Forte venda que avança também bloqueia
+CS	0	08:02:34.199	Executar06	OF06 11 OK | Preço retorna, mas a amplitude e a excursão registram a trajetória
+CS	0	08:02:34.199	Executar06	OF06 12 OK | Delta válido zero com volume alto e ausência de dominância
+CS	0	08:02:34.199	Executar06	OF06 13 OK | Dominância extrema e volume absoluto/relativo baixos
+CS	0	08:02:34.200	Executar06	OF06 14 OK | Concentração insuficiente em um único nível
+CS	0	08:02:34.200	Executar06	OF06 15 OK | Dois níveis contíguos e desempate pelo principal de menor preço
+CS	0	08:02:34.200	Executar06	OF06 16 OK | Três níveis contíguos na grade real
+CS	0	08:02:34.200	Executar06	OF06 17 OK | Níveis separados por preço sem negócios não formam faixa
+CS	0	08:02:34.200	Executar06	OF06 18 OK | Negócio único grande é bloco e não tem persistência
+CS	0	08:02:34.200	Executar06	OF06 19 OK | Dez negócios idênticos legítimos no mesmo milissegundo mantêm volume e um horário
+CS	0	08:02:34.200	Executar06	OF06 20 OK | Referência com 19 amostras e volume relativo indisponível
+CS	0	08:02:34.200	Executar06	OF06 21 OK | Referência aquecida com mediana zero bloqueia divisão
+CS	0	08:02:34.200	Executar06	OF06 22 OK | Ambiguidade preserva volume total e bloqueia classificação
+CS	0	08:02:34.200	Executar06	OF06 23 OK | Sem lado separado do volume classificado
+CS	0	08:02:34.200	Executar06	OF06 24 OK | Preço fora da grade invalida a janela
+CS	0	08:02:34.201	Executar06	OF06 25 OK | Grupo inicial com dois preços pode tornar o progresso indeterminado
+CS	0	08:02:34.201	Executar06	OF06 26 OK | Permutar os preços no grupo inicial conserva o bloqueio
+CS	0	08:02:34.201	Executar06	OF06 27 OK | Igualdade nos limiares é aceita com fonte e classificação verificadas
+CS	0	08:02:34.201	Executar06	OF06 28 OK | Configuração inválida tem rejeição explícita
+CS	0	08:02:34.201	Executar06	OF06 29 OK | 16/12 BUY: compra 1325, venda 112, total 1437, Delta 1213, maior 922 e 34 negócios
+CS	0	08:02:34.201	Executar06	OF06 30 OK | 16/12 BUY: concentração 89,66%, participação 89,35%, nível Delta 1092 e VR 8,38x
+CS	0	08:02:34.201	Executar06	OF06 31 OK | Sequência sintética compatível pode formar candidato vendedor
+CS	0	08:02:34.201	Executar06	OF06 32 OK | Mesmos agregados BUY em sequência sintética de um horário na região são insuficientes
+CS	0	08:02:34.201	Executar06	OF06 33 OK | 16/12 SELL: venda 976, compra 102, total 1078, Delta −874, VR 6,29x e faixa 96,00%
+CS	0	08:02:34.202	Executar06	OF06 34 OK | Primeira janela com referência em aquecimento
+CS	0	08:02:34.202	Executar06	OF06 35 OK | Janela temporal ainda incompleta
+CS	0	08:02:34.202	Executar06	OF06 36 OK | Fonte provisória ou não confirmada não autoriza candidato
+CS	0	08:02:34.202	Executar06	OF06 37 OK | Mercado vazio com cobertura e Delta zero válido
+CS	0	08:02:34.202	Executar06	OF06 38 OK | Timers sem avanço não distorcem denominador
+CS	0	08:02:34.202	Executar06	OF06 39 OK | Lacuna e troca de segmento invalidam observação pendente
+CS	0	08:02:34.202	Executar06	OF06 40 OK | Novo segmento volta a produzir candidato após reconexão e aquecimento
+CS	0	08:02:34.202	Executar06	OF06 41 OK | Salto de buffer perde dois IDs, sinaliza janela e invalida observação
+CS	0	08:02:34.202	Executar06	OF06 42 OK | Desconexão interrompe observação sem fabricar expiração
+CS	0	08:02:34.202	Executar06	OF06 43 OK | Inclusão tardia na formação invalida e conserva o registro original
+CS	0	08:02:34.202	Executar06	OF06 44 OK | Referência potencialmente afetada entra em novo aquecimento
+CS	0	08:02:34.202	Executar06	OF06 45 OK | Evidência posterior invalida resposta, preservando a transição observada
+CS	0	08:02:34.202	Executar06	OF06 46 OK | Salto de três evidências mantém zero perda de negócios e qualidade indeterminada
+CS	0	08:02:34.202	Executar06	OF06 47 OK | Evidência da sessão anterior não invalida evento atual e contabiliza ausência no retido
+CS	0	08:02:34.202	Executar06	OF06 48 OK | Evidência na mediana original compromete o candidato
+CS	0	08:02:34.203	Executar06	OF06 49 OK | Desfecho espera lote completo, sem consultar preço futuro
+CS	0	08:02:34.203	Executar06	OF06 50 OK | Barreiras opostas no mesmo milissegundo têm ordem indeterminada
+CS	0	08:02:34.203	Executar06	OF06 51 OK | Continuação agressora é desfecho preservado
+CS	0	08:02:34.203	Executar06	OF06 52 OK | Expiração só com cobertura conhecida até o prazo
+CS	0	08:02:34.203	Executar06	OF06 53 OK | Cobertura parada deixa observação sem desfecho inferido
+CS	0	08:02:34.203	Executar06	OF06 54 OK | RESET encerra observação por política e preserva evento e fronteira de corte
+CS	0	08:02:34.203	Executar06	OF06 55 OK | RESET preserva negócios e bloqueia a janela sobreposta ao corte
+CS	0	08:02:34.203	Executar06	OF06 56 OK | Troca interativa encerra observação sem reinterpretar janela original
+CS	0	08:02:34.203	Executar06	OF06 57 OK | Novo episódio do lado oposto no mesmo M1 preserva os dois IDs
+CS	0	08:02:34.203	Executar06	OF06 58 OK | Episódio independente após falha dos filtros pode usar outra região
+CS	0	08:02:34.203	Executar06	OF06 59 OK | Retenção cheia protege candidato ativo e registra saturação
+CS	0	08:02:34.204	Executar06	OF06 60 OK | Evento finalizado mais antigo pode ser descartado com contadores preservados
+CS	0	08:02:34.204	Executar06	OF06 61 OK | Mudança de sessão impede formar janela cruzada
+CS	0	08:02:34.204	Executar06	OF06 62 OK | Origem real pela interface pública retém negócios durante estabilização
+CS	0	08:02:34.204	Executar06	OF06 63 OK | Origem real publica a multiplicidade idêntica uma única vez
+CS	0	08:02:34.204	Executar06	OF06 64 OK | Origem real entrega evidência tardia sem publicar volume adicional
+CS	0	08:02:34.204	Executar06	OF06 65 OK | Novo contexto alinha os pisos do produtor sem declarar perda anterior
+CS	0	08:02:34.206	Executar06	OF06 CARGA 1000 preço único | OK | compra 1608.00 venda 992.00 Delta 616.00 | ID 1030 perdas 0 sobrescritas 0 eventos 1 | total 1.386 ms média 0.661 ms pico 0.672 ms P95≤0.672 P99≤0.672 | motor 23515640 B
+CS	0	08:02:34.218	Executar06	OF06 CARGA 10000 níveis variados | OK | compra 10600.00 venda 10000.00 Delta 600.00 | ID 10030 perdas 0 sobrescritas 0 eventos 1 | total 12.105 ms média 0.587 ms pico 0.712 ms P95≤0.712 P99≤0.712 | motor 23515640 B
+CS	0	08:02:34.287	Executar06	OF06 CARGA 50000 preço único | OK | compra 50600.00 venda 50000.00 Delta 600.00 | ID 50030 perdas 0 sobrescritas 30 eventos 1 | total 68.316 ms média 0.685 ms pico 1.388 ms P95≤1.388 P99≤1.388 | motor 23515640 B
+CS	0	08:02:34.368	Executar06	OF06 CARGA 100000 níveis variados | OK | compra 100600.00 venda 100000.00 Delta 600.00 | ID 100032 perdas 2 sobrescritas 0 eventos 1 | total 79.769 ms média 0.396 ms pico 0.695 ms P95≤0.695 P99≤0.695 | motor 23515640 B
+CS	0	08:02:34.380	Executar06	OF06 CARGA episódios OK | 60 C / 60 V | retidos 50 removidos 70 expirados 120 | total 11.143 ms média 0.061 ms pico 0.281 ms | 23035040 B
+CS	0	08:02:34.380	Executar06	OF06 RESULTADO 65/65
+CS	0	08:02:34.380	Executar06	OF06 CARGAS 5/5
+
+Metodologia de carga: 512 negócios por lote. O total inclui geração, envio e reentrega. Média, pico e percentis da unidade incremental incluem uma entrega e uma reentrega. A carga de 120 episódios mede o ciclo de cada episódio, incluindo evolução e expiração. As métricas não incluem rede, book, renderização ou comportamento de mercado.
+O primeiro ensaio encontrou uma referência de teste deslocada para o meio-dia seguinte, em vez da meia-noite. A fronteira sintética foi corrigida. A execução final aprovou o teste de mudança de sessão.
+
+INTEGRIDADE | backup-1.08.1.zip | SHA-256 B729FC0A24BE9F7D45F6A587BC132ED0A9E0034FA4B283B8D9B585470F62F7E6 | 29 entradas extraídas e conferidas.
+SHA-256 anterior e posterior dos arquivos protegidos:
+OrderFlow.mqh | 75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981
+FlowAggregation.mqh | 42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8
+DeltaCVD.mqh | 15170E8006064D249D27DC78019A5E5C4DCBC3A7029CB833A1162C76077843D5
+WDO_Diagnostico.mq5 | 1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132
+WDO_CVD_Delta.mq5 | 556698C8F8F04EBB95EE830F6E835A67E7F43D336313CBBDD3FF2B41E69C2378
+
+PENDENTE | validação em pregão, gráficos reais, cliques, apresentação em DPI/temas, iCustom/CopyBuffer externo e coleta independente em WDO/DOL Clear e BTG.
+PENDENTE DA ETAPA 05.1 | buffers externos do Delta/CVD e isolamento do RESET em pregão. O hash dos motores foi confirmado nesta entrega.

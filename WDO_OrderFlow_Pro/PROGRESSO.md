@@ -14,7 +14,7 @@
 | 04.1 | Correção da exibição do Delta negativo | Implementação e testes concluídos / validação visual em pregão pendente |
 | 05 | Delta e CVD | WDOF27 M1 Clear avaliado pelo usuário em 16/12/2026 |
 | 05.1 | Auditoria e ajustes do Delta e CVD | Entrega 1.08.1 / validação em pregão pendente |
-| 06 | Motor de absorção | Pendente |
+| 06 | Motor de absorção | Entrega 1.09 / validação em pregão pendente |
 | 07 | Score e regiões de defesa | Pendente |
 | 08 | Livro de ofertas e liquidez | Pendente |
 | 09 | Possíveis icebergs | Pendente |
@@ -509,3 +509,142 @@ Os índices de `CopyBuffer` abaixo são estáveis. Os buffers públicos usam `do
 A primeira coluna de tempos compara a suíte 05 sem alterações, compilada contra cada versão e executada no mesmo terminal portátil. A nova carga inclui reentregas de todos os negócios e de cada evidência consumida, sem dupla contagem. Os tempos incluem a geração da amostra e são observações de uma execução, com custo gráfico real ainda pendente. A carga com retenção de 32 candles estimou 98.632 B para o consumidor. Nas capacidades padrão, foram medidos 862.216 B estimados para o consumidor e 16.032 B para a série. Usando as estimativas de captura e buffers do recorte real da 1.08, o total comparável é 21.545.684 B, cerca de 20,55 MiB. Esse total usa a mesma quantidade de barras do recorte e não mede o heap do terminal.
 
 **Status da etapa 05.1 — IMPLEMENTAÇÃO CONCLUÍDA / VALIDAÇÃO EM PREGÃO PENDENTE.** O roteiro acima cobre o fechamento da etapa. O motor de absorção permanece previsto para a etapa 06.
+
+## ETAPA 06 — WDO ABSORPTION ENGINE 1.09
+
+**18/12/2026 · IMPLEMENTAÇÃO CONCLUÍDA / VALIDAÇÃO EM PREGÃO PENDENTE.** O indicador avalia potenciais absorções a partir de negócios estabilizados do contrato em observação. O marcador representa um candidato experimental, com lado passivo inferido. A eficácia operacional ainda carece de calibração estatística e validação por feed. A próxima etapa prevista é **07 — Score e regiões de defesa**.
+
+### Entrega e integridade
+
+- [AbsorptionEngine.mqh](AbsorptionEngine.mqh) contém o motor independente. [WDO_Absorption.mq5](WDO_Absorption.mq5) coordena captura, painel, marcadores, relatório e buffers. [WDO_Absorption.ex5](WDO_Absorption.ex5) é o indicador compilado.
+- [AbsorptionEngineTestes.mq5](tests/AbsorptionEngineTestes.mq5) e [AbsorptionEngineTestes.ex5](tests/AbsorptionEngineTestes.ex5) constituem a suíte de testes. O [registro de verificação](tests/verificacao-etapa06.log) contém os resultados, builds, datas, caminhos e medições.
+- O [backup 1.08.1](backup-1.08.1.zip) contém 29 entradas, incluindo fontes, EX5, suítes, logs e documentação. Foi extraído em diretório isolado e os 29 SHA-256 conferiram com o estado inicial. O ZIP tem SHA-256 `B729FC0A24BE9F7D45F6A587BC132ED0A9E0034FA4B283B8D9B585470F62F7E6`. Os backups anteriores ficaram fora do novo arquivo.
+- Os testes, históricos e EX5 anteriores foram preservados. A Etapa 06 altera este documento entre os arquivos preexistentes.
+
+| Arquivo protegido | SHA-256 antes e depois |
+| --- | --- |
+| `OrderFlow.mqh` | `75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981` |
+| `FlowAggregation.mqh` | `42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8` |
+| `DeltaCVD.mqh` | `15170E8006064D249D27DC78019A5E5C4DCBC3A7029CB833A1162C76077843D5` |
+| `WDO_Diagnostico.mq5` 1.07.1 | `1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132` |
+| `WDO_CVD_Delta.mq5` 1.08.1 | `556698C8F8F04EBB95EE830F6E835A67E7F43D336313CBBDD3FF2B41E69C2378` |
+
+### Captura, cálculo e parâmetros experimentais
+
+Uma instância usa um `COrderFlowEngine` e um cursor `Ler` de até 512 negócios estabilizados por ciclo. `CFlowAggregation.ProcessarLote` recebe o mesmo lote e informa volume, Delta, níveis, sete janelas e referências relativas. A detecção usa uma janela de 3, 5, 10, 15, 30 ou 60 s. O relatório inclui a de 1 s para contexto. O timeframe do gráfico serve à apresentação. Os horários operacionais reutilizam `CSessoesCvd`. O cálculo do CVD é independente do detector.
+
+| Campo | Padrão | Unidade ou opções |
+| --- | ---: | --- |
+| Captura, estabilização e anel da fonte | 50 ms / 500 ms / 50.000 | Captura de 10 a 1.000 ms, estabilização de 250, 500, 1.000 ou 2.000 ms |
+| Janela ativa | 10 | 3, 5, 10, 15, 30 ou 60 s |
+| Volume relativo total | ≥ 3,0 | Vezes a mediana anterior |
+| Dominância agressora | ≥ 70% | % do volume classificado |
+| Concentração | ≥ 60% | % do volume do lado agressor |
+| Volume agressor | ≥ 100 | Unidade publicada pelo contrato |
+| Negócios e timestamps na faixa | ≥ 10 / ≥ 3 | Negócios e horários distintos do lado agressor |
+| Amplitude e progresso direcional | ≤ 2 / ≤ 1 | Ticks do contrato, configuráveis até 128 |
+| Largura de faixa | 1 | Até 1, 2 ou 3 níveis adjacentes com negócios |
+| Classificação | ≥ 95% | Mínimo para contagem de negócios e volume |
+| Referência | ≥ 20 | 20 a 60 blocos válidos, sem sobreposição |
+| Observação posterior | 5 | Segundos de mercado, de 1 a 60 |
+| Resposta contrária e continuação | ≥ 2 / ≥ 2 | Ticks a partir da respectiva borda da faixa |
+| Retenção e apresentação | 500 / 250 ms | 1 a 500 eventos. Atualização visual de 100 a 10.000 ms |
+
+- **Lados.** Delta é BUY menos SELL. Delta percentual usa o volume classificado como denominador. A agressão SELL dominante sugere potencial absorção compradora, com BUY passivo inferido. A agressão BUY dominante sugere potencial absorção vendedora, com SELL passivo inferido. A dominância é a fração do volume classificado no lado prevalente. O Delta percentual explica a mesma assimetria.
+- **Volume relativo.** Divide o volume atual pela mediana de blocos anteriores. Cada bloco usado termina antes da janela avaliada, pertence à referência válida da sessão e do segmento e ocupa uma amostra na retenção de 60. Mediana zero e amostra insuficiente têm estados distintos. O motor expõe os relativos de BUY, SELL e frequência quando disponíveis. O limiar absoluto de 100 é experimental para WDO e pode ser ajustado separadamente no DOL e em cada feed.
+- **Preço.** A concentração divide o volume do lado na faixa pelo volume daquele lado na janela. A participação do nível principal divide o volume total naquele nível pelo total negociado na janela. A faixa maximiza o volume do lado agressor entre os níveis contíguos negociados. O desempate prefere a menor largura e o menor limite inferior. O preço principal é o nível com maior volume do lado dentro da faixa e, em empate, o menor preço. A largura é medida em níveis da grade real.
+- **Movimento.** A amplitude é máximo menos mínimo em ticks. O deslocamento líquido usa os grupos inicial e final e fica N/D quando o preço de um extremo temporal é ambíguo. O progresso é a parte não negativa desse deslocamento na direção agressora. Seus limites inferior e superior vêm dos extremos dos grupos. Para passar, todo o intervalo possível deve ficar no limiar. As excursões usam o primeiro grupo e os extremos negociados. Maior negócio, volume médio e participação do maior são descritivos. A eficiência é volume agressor por `max(1, ticks)` de amplitude ou progresso. O zero observado continua registrado como zero.
+- **Persistência.** A contagem de negócios mantém a multiplicidade por ID. Grupos de milissegundo fornecem a contagem de horários e os extremos de preço. O motor registra a quantidade de negócios no nível principal, os horários distintos nesse nível e os horários do lado agressor na faixa, incluindo primeira e última ocorrência. Um negócio com mais de metade do volume do lado na faixa recebe marca de concentração em bloco. A persistência depende do mínimo de horários configurado.
+- **Custo.** A busca por faixa consulta os níveis da agregação dentro do intervalo da janela, até 128 ticks de amplitude. Acima desse limite o filtro de amplitude já bloqueia e as métricas de faixa ficam N/D. A fila temporal da região é incremental enquanto faixa, preço principal e lado são os mesmos. Uma mudança de região pode recompor a fila a partir dos registros retidos. Um anel registra negócios e outro registra grupos de milissegundo, com 50.000 posições cada, além de uma fila auxiliar de mesma capacidade.
+- **Identificação e sessão.** O motor consulta as propriedades do símbolo no terminal e mantém o contexto por instância, contrato, conta e servidor. A grade semanal do terminal fornece os intervalos de negociação. Pausas e mudanças de intervalo separam a formação. A sessão operacional mostrada é uma inferência a partir da grade do servidor. A primeira execução observada informa o que o terminal entregou, e a fronteira estabilizada informa até onde a amostra observada pode ser examinada. Quando a grade não permite identificar o intervalo, o motor bloqueia candidatos. A troca de contexto reinicializa a instância em memória. [Propriedades do símbolo](https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants) [Sessões do símbolo](https://www.mql5.com/en/docs/marketinformation/symbolinfosessiontrade)
+
+### Eventos e qualidade
+
+A janela é `(fim estabilizado − duração, fim estabilizado]` em milissegundos do mercado. A origem do candidato guarda o símbolo, a geração, o segmento, o intervalo, os IDs inicial e final dos negócios, os filtros e os valores que sustentaram a detecção. O registro guarda separadamente a fronteira estabilizada, a disponibilidade em horário de mercado, a hora local da detecção, a hora local em que o marcador foi enviado ao gráfico e os instantes do desfecho e de revisão. O marcador usa a referência de mercado disponível no momento da detecção, com precisão gráfica de segundos.
+
+- **Estados e observação.** O candidato passa a em observação depois da criação. Somente grupos publicados estritamente após o fim original podem resolver o episódio. Para agressão BUY, a resposta contrária ocorre abaixo do limite inferior e a continuação acima do superior. Para SELL, as direções se invertem. Duas barreiras no mesmo milissegundo produzem resposta indeterminada. A expiração exige cobertura até o prazo. Desconexão, lacuna, registro inválido ou sessão interrompida podem invalidar o acompanhamento. Uma revisão de qualidade preserva os campos da detecção, a posição do marcador e o desfecho anteriormente observado.
+- **Deduplicação e rearme.** O ID cresce na instância. A deduplicação compara geração, intervalo de sessão, segmento, lado passivo e interseção inclusiva da faixa. Um episódio ativo mantém o bloqueio de sobreposição. Depois do desfecho, o mesmo episódio ainda bloqueia até uma janela coberta perder os filtros, negociar fora da faixa original ou mudar de contexto. Lado oposto e faixa independente podem formar outro evento. Se a retenção cheia contiver apenas episódios ativos ou ainda bloqueando rearme, o novo evento é recusado e a saturação é contabilizada. Caso haja espaço recuperável, sai o evento finalizado mais antigo com bloqueio já encerrado.
+- **Evidências.** Evidências anteriores à publicação, inclusões pós-publicação, IDs indisponíveis e perdas de negócio têm contadores próprios. Uma inclusão tardia cruza as datas da janela, da referência relativa e da resposta. Uma revisão de referência usa a faixa temporal dos blocos retidos, pois a interface pública expõe os seus extremos, e pode ser conservadora em blocos intermediários ausentes. Se a evidência puder contaminar a referência em uso, a agregação começa novo aquecimento após o limite suspeito. A API pública de lote precisaria expor a invalidação seletiva de blocos e os timestamps descartados do anel de evidências para uma recuperação mais localizada. Evidência indisponível compromete as amostras potencialmente atingidas até o maior limite de mercado observado. Os timestamps dos IDs de evidência perdidos ficam N/D.
+- **RESET e janela.** RESET local em duas etapas encerra os pendentes, conserva eventos anteriores, negócios provisórios, cursor, contadores acumulados e referência disponível. A nova geração exige uma janela inteira após o corte de mercado, incluindo exclusão do milissegundo do clique. Se o clique não tiver cotação sincronizada, o detector aguarda a primeira referência. O seletor de janela usa a mesma fronteira e cada duração continua com sua referência própria. Alterações de parâmetros do MT5 e de timeframe reinicializam a instância.
+- **Diagnóstico.** O resumo mostra a qualidade temporal, os valores observados e o motivo de bloqueio. O checklist usa OK, bloqueado ou N/D por filtro. As estatísticas contam janelas distintas por segmento e fim, além dos ciclos. O denominador dos bloqueios é o total de janelas distintas avaliadas. Uma janela pode falhar em vários filtros. Os contadores de desfecho registram observações e invalidações posteriores como transições diferentes.
+- **API em memória.** `Configurar`, `AlinharFonte`, `Processar`, `AlterarJanela` e `Reset` controlam a instância. `Metricas`, `Janela`, `Dados`, `Performance` e `Acumulados` retornam fotografias. `Ultimo` devolve o último candidato. `Evento` enumera os slots retidos, com `finalizado`, `estado` e `qualidade` no próprio registro. Slots podem ser reutilizados e o identificador que o consumidor deve guardar é o ID da instância.
+
+### Interface e buffers públicos
+
+O painel escuro tem Resumo, Critérios, Eventos, seletor de janela, Relatório, Zerar e Minimizar. Páginas acomodam alturas reduzidas. Círculos verdes representam BUY passivo inferido, vermelhos representam SELL passivo inferido e amarelos sinalizam qualidade comprometida. O tooltip mostra lado agressor, preço, volume, Delta, volume relativo, concentração, amplitude, persistência e qualidade. O diário Experts publica um relatório sob demanda, incluindo candidatos recentes e medições monotônicas. [Timer de alta resolução](https://www.mql5.com/en/book/applications/timer/timer_event_set_millisecond)
+
+Os 15 buffers `double` têm tipo `INDICATOR_DATA` e plot `DRAW_NONE`. A chave do candle é o momento de disponibilidade de mercado. Cada candle pode conter vários candidatos. Os campos de evento usam o **maior ID retido** naquele candle, e a contagem é a dos candidatos ainda retidos. Os buffers cobrem até 2.000 candles recentes. [DRAW_NONE](https://www.mql5.com/en/docs/customind/indicators_examples/draw_none) [CopyBuffer](https://www.mql5.com/en/docs/series/copybuffer)
+
+| Índice | Campo | Unidade e semântica |
+| ---: | --- | --- |
+| 0 | Candidato comprador | 1 se há BUY passivo inferido retido, 0 se o candle tem prova de cobertura e não tem ocorrência desse lado |
+| 1 | Candidato vendedor | 1 se há SELL passivo inferido retido, 0 nas mesmas condições |
+| 2 | Preço principal | Unidade de cotação |
+| 3 | Volume agressor | Volume executado do lado dominante |
+| 4 | Delta | Volume BUY − SELL, com sinal |
+| 5 | Delta percentual | % do volume classificado, com sinal |
+| 6 | Volume relativo | Múltiplo da mediana anterior |
+| 7 | Concentração | % do volume do lado agressor |
+| 8 | Amplitude | Ticks |
+| 9 | Estado do evento | 0 inativo, 1 candidato, 2 em observação, 3 resposta contrária, 4 continuação, 5 indeterminada, 6 sem desfecho, 7 invalidado, 8 encerrado |
+| 10 | Qualidade | 0 N/D, 1 observada, 2 interrompida, 3 tardia, 4 evidência indisponível |
+| 11 | Contagem | Quantidade de candidatos retidos, ou 0 quando a ausência tem prova de cobertura |
+| 12 | ID | Sequência do último candidato no candle, local à instância |
+| 13 | Disponibilidade de mercado | Timestamp em milissegundos |
+| 14 | Cobertura do candle | 1 quando a ausência pôde ser avaliada ao longo do candle. Demais valores ficam vazios |
+
+`EMPTY_VALUE` representa dado indisponível ou campo sem candidato. Um candle em formação pode mostrar candidatos antes de ter prova de cobertura integral. Perdas e evidências podem retirar a prova dos zeros anteriores. Quando todos os candidatos de um candle saem da retenção, a projeção daquele episódio volta a ficar vazia. Marcadores no mesmo segundo e preço podem se sobrepor visualmente. O relógio local não preenche cobertura.
+
+O carregamento como dependência de `iCustom` pode usar `ExibirPainel=false` e `ExibirMarcadores=false`. Nessa modalidade, o MetaTrader entrega `OnCalculate` para alimentar a leitura com a mesma limitação de cadência, e o timer é próprio da instância anexada ao gráfico. A leitura externa do indicador em gráfico real ainda precisa ser verificada. [OnTimer em indicadores dependentes](https://www.mql5.com/en/book/applications/timer/timer_ontimer) [iCustom](https://www.mql5.com/en/docs/indicators/icustom)
+
+### Casos de 16/12/2026 e verificação
+
+| Agressão observada | BUY | SELL | Total | Delta | Volume relativo | Concentração |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BUY | 1.325 | 112 | 1.437 | +1.213 | 8,38× | 89,66% em 5.780,5 |
+| SELL | 102 | 976 | 1.078 | −874 | 6,29× | 96,00% em 5.780,0 |
+
+No primeiro recorte, os testes reproduzem 34 negócios, maior volume de 922, amplitude de dois ticks, mediana 171,50, Delta de +1.092 no nível e participação de 89,35% desse nível no total. Uma distribuição temporal sintética atende aos critérios e outra, com os mesmos agregados, falha por persistência. No segundo recorte, o teste reproduz os agregados disponíveis. Os recortes observados não fornecem a sequência necessária para concluir se houve candidato válido.
+
+Os testes da Etapa 06 rodaram no MT5 portátil build 6380, em modo de cálculo matemático, com dados sintéticos em memória. Os adaptadores de teste não enviam ordens e esse modo não simula negócios do mercado. [Modo de cálculo matemático do MetaTrader](https://www.mql5.com/en/book/automation/tester/tester_math_calc)
+
+| Suíte | Total | Aprovados | Reprovados | Não executados |
+| --- | ---: | ---: | ---: | ---: |
+| Captura | 102 | 102 | 0 | 0 |
+| Agregação | 51 | 51 | 0 | 0 |
+| Delta, regressão principal a 11 pt | 16 | 16 | 0 | 0 |
+| Delta/CVD | 63 | 63 | 0 | 0 |
+| Auditoria 05.1 | 63 | 54 | 9 | 0 |
+| Cargas anteriores | 12 | 12 | 0 | 0 |
+| Delta, rodada adicional a 9 pt | 16 | 16 | 0 | 0 |
+| Absorção | 65 | 65 | 0 | 0 |
+| Cargas de absorção | 5 | 5 | 0 | 0 |
+
+O ambiente atual mediu DPI 120. As nove reprovações antigas foram expectativas de layout da auditoria CVD a 11 e 12 pt. A rodada adicional do Delta a 9 pt passou com DPI 120. A expectativa de tabela compacta a 9 pt e DPI 96 registrada na Etapa 05.1 continua documentada. Aquela combinação de DPI não foi reexecutada na Etapa 06. As suítes antigas e os motores usados para gerar os seus adaptadores de regressão conferem por SHA-256.
+
+O indicador e a suíte compilaram no MetaEditor Clear **6410** e BTG **6380**, em ambos os casos com **0 erros e 0 avisos**. Os binários entregues são os da Clear. O relatório de verificação inclui as durações e os caminhos de compilação.
+
+### Desempenho e limite da validação
+
+A estimativa do motor com agregação, auxiliares e 500 eventos é **23.515.640 B** (22,43 MiB). Os buffers públicos custam `15 × 8 × número de barras` bytes, conforme a série alocada pelo terminal. A captura, o painel e os objetos têm custos adicionais. O relatório em Experts mede captura, leitura, agregação, filtros, acompanhamento, evidências, buffers, objetos, solicitação de redesenho e ciclo. Os percentis são limites de faixas de duração. O tempo de solicitação de redesenho é uma medida separada da renderização do terminal.
+
+| Carga | Total (ms) | Média incremental (ms) | Pico incremental (ms) |
+| --- | ---: | ---: | ---: |
+| 1.000 negócios, preço único | 1,386 | 0,661 | 0,672 |
+| 10.000 negócios, níveis variados | 12,105 | 0,587 | 0,712 |
+| 50.000 negócios, preço único | 68,316 | 0,685 | 1,388 |
+| 100.000 negócios, níveis variados e troca de segmento | 79,769 | 0,396 | 0,695 |
+| 120 episódios | 11,143 | 0,061 | 0,281 |
+
+As quatro cargas de negócios cobrem preço único, muitos níveis, horário idêntico, reentrega, saturação do anel auxiliar, perda de IDs, evidências e mudança de segmento. A quinta formou 120 episódios, expirou os 120 com cobertura, manteve a retenção de 50 e descartou 70 finalizados. Os valores de cada carga estão no [log](tests/verificacao-etapa06.log). A carga com 100.000 negócios inclui agregação por níveis e análise de janelas, por isso mede um trabalho diferente da referência de 21,754 ms do Delta/CVD 1.08.1. O custo com feeds e gráficos reais segue pendente.
+
+### Roteiro de validação em pregão
+
+1. **Instalação.** Copie o EX5 para uma subpasta de `MQL5\Indicators` da corretora. Para recompilar, mantenha `WDO_Absorption.mq5`, `AbsorptionEngine.mqh`, `OrderFlow.mqh`, `FlowAggregation.mqh` e `DeltaCVD.mqh` na mesma pasta. Anexe o indicador ao WDO vigente da Clear em M1. Confira 50 ms, 500 ms, janela de 10 s e apresentação.
+2. **Aquecimento.** Verifique a grade, a origem de cobertura e a amostragem da mediana. Aguarde 20 blocos válidos e confirme que os bloqueios aparecem enquanto faltar cobertura ou referência.
+3. **Candidatos.** Observe pelo menos 60 minutos após o aquecimento. Confira preços, lados, volume, Delta, amplitude, concentração, persistência e mediana. Se não houver candidato, registre os bloqueios sem reduzir automaticamente os limiares.
+4. **Resposta.** Compare os horários da detecção, marcador e transição. Confira continuação, resposta contrária, expiração e deduplicação quando ocorrerem. Teste o RESET local e a troca de janela. Leia os 15 buffers via `iCustom/CopyBuffer` e confira candles com mais de um candidato e zeros cobertos.
+5. **Qualidade e custo.** Compare os relatórios em períodos equivalentes. Inspecione perdas, saltos de evidência, invalidações, retorno após lacuna, layout, cliques e marcadores com o DPI e o tema em uso, bem como o custo de atualização e a memória.
+6. **Outros feeds.** Repita as coletas separadamente em WDO Clear, DOL Clear, WDO BTG e DOL BTG. Compare somente as evidências de cada feed e avalie os limiares de volume por contrato.
+
+Permanecem pendentes a leitura externa dos buffers do CVD, a validação do isolamento do seu RESET em pregão e as coletas independentes em DOL e BTG das etapas anteriores. A conferência explícita dos hashes dos motores foi concluída nesta entrega.
