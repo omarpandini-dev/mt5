@@ -16,6 +16,7 @@
 | 05.1 | Auditoria e ajustes do Delta e CVD | Entrega 1.08.1 / validação em pregão pendente |
 | 06 | Motor de absorção | 1.09 avaliada preliminarmente no WDO da Clear em 18/12/2026 |
 | 06.1 | Auditoria e refinamento da absorção | Entrega 1.09.1 / validação em pregão pendente |
+| 06.2 | Estabilidade e casos extremos da absorção | Implementação 1.09.2 concluída / validação em pregão pendente |
 | 07 | Score e regiões de defesa | Pendente |
 | 08 | Livro de ofertas e liquidez | Pendente |
 | 09 | Possíveis icebergs | Pendente |
@@ -752,3 +753,146 @@ O indicador e a suíte compilaram com **0 erros e 0 avisos** na Clear **6410** e
 - Compare os quatro horizontes, a coorte madura e os horários dos desfechos. Inspecione episódios do mesmo preço, razões de rearme, marcadores, filtros, cliques, zoom, scroll, resize e tooltips.
 - Depois de preservar o diagnóstico da coleta, mude para 15 s, gere novo relatório e confirme o tratamento dos acompanhamentos antigos. Teste RESET em duas etapas e confira o corte e a revisão dos pendentes.
 - Leia os buffers externamente. Repita em amostras independentes de WDO Clear, DOL Clear, WDO BTG e DOL BTG. O diário de 18/12 descreve a 1.09 da Clear. Os resultados de preço são descritivos e a 1.09.1 aguarda avaliação de pregão e calibração estatística.
+
+## ETAPA 06.2 — IMPLEMENTAÇÃO CONCLUÍDA / VALIDAÇÃO EM PREGÃO PENDENTE
+
+**21/12/2026 · WDO ABSORPTION ENGINE 1.09.2** (propriedade numérica 1.092). O defeito de índice foi reproduzido e corrigido. Não há avaliação de rentabilidade. A Etapa 07 permanece pendente de aprovação explícita.
+
+### Entrega e conferência
+
+- Alterados [indicador](WDO_Absorption.mq5), [binário](WDO_Absorption.ex5), [motor](AbsorptionEngine.mqh) e este progresso. Criados [suíte 06.2](tests/AbsorptionEstabilidadeTestes.mq5), [EX5 da suíte](tests/AbsorptionEstabilidadeTestes.ex5), [registro detalhado](tests/verificacao-etapa062.log) e [backup integral da 1.09.1](backup-1.09.1.zip). Os demais arquivos preexistentes permaneceram intactos.
+- Antes da edição, inventário de 45 arquivos com tamanhos, SHA-256 e levantamento dos includes. O ZIP inclui os backups anteriores sem os substituir. Extração em diretório isolado, **45/45** comparações por SHA-256 e segunda leitura das 45 entradas do ZIP entregue. Hash do ZIP `46DBAB2C226B49D5FD91B53710F9C5358EDC2D60F5FA98A3AE1F00812092EC6C`.
+- Dependências de produção preservadas. O indicador importa `AbsorptionEngine.mqh`, que importa `FlowAggregation.mqh`, `DeltaCVD.mqh` e `AbsorptionAudit.mqh`. Delta/CVD também usa agregação, que inclui `OrderFlow.mqh`. A suíte inclui as suítes de auditoria 06.1 e motor 06 e usa o código real do painel com a inicialização de produção desativada. Os testes de diagnóstico/Delta usam seus próprios indicadores e testes de agregação. Não há novo coletor.
+- As fontes e os EX5 1.09.1 no projeto, no diretório de compilação da Clear da 06.1 e em Indicators da instalação local coincidiram. O hash do EX5 também consta do registro de 18/12. A versão original foi compilada antes da correção e executada em cópia portátil. Não houve substituição de fontes ou binários nas instalações das corretoras.
+
+| Arquivo | SHA-256 verificado |
+| --- | --- |
+| OrderFlow.mqh, antes e depois | `75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981` |
+| FlowAggregation.mqh, antes e depois | `42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8` |
+| DeltaCVD.mqh, antes e depois | `15170E8006064D249D27DC78019A5E5C4DCBC3A7029CB833A1162C76077843D5` |
+| WDO_Diagnostico.mq5, antes e depois | `1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132` |
+| WDO_CVD_Delta.mq5, antes e depois | `556698C8F8F04EBB95EE830F6E835A67E7F43D336313CBBDD3FF2B41E69C2378` |
+| Fonte 1.09.1 | `B891B6EAFF1E907A2E8AC148F5E5D9614DA35E38209736FF2A2A28F2871AA97B` |
+| EX5 1.09.1 | `7EDCB89E0D77077662BA9BD250963DBBA21A6003D0D23293B039C834EA9C4934` |
+| Indicador 1.09.2, Clear 6410 | `CC70E66C7740902833778E1B3223AF1C761578AB71C48E7BC534651ACC875E8A` |
+| Suíte 06.2, Clear 6410 | `8E6F4F3602E650C6611988A52A9704C0340C2A169DD820A559923457B8660585` |
+
+### Diagnóstico da linha 652 e escopo da correção
+
+O diário da Clear contém duas ocorrências no WDOF27 M1, às 12:57:54.560 e 20:36:00.126. Em `OnTimer` ou `OnCalculate` → `CicloAbs` → `Painel`, a tela Eventos devolvia **QTD = retidos + 1** em `LinhasPainel` (cabeçalho e linhas virtuais). Nas outras quatro telas o máximo era 14. O cálculo de `visiveis` usava apenas QTD e a altura livre. Na montagem do layout, a linha 651 criava o rótulo e a 652 executava `textos_linhas[i]=""; tooltips_linhas[i]="";`. O primeiro acesso, coluna 24, falhava em **i = 14**. Ambos os caches tinham 14 posições, índices 0–13. A atualização posterior repetia o risco.
+
+**Causa confirmada em laboratório.** Com ao menos 14 eventos retidos, Eventos aberta, espaço para 15 linhas e montagem ou mudança de layout, o laço atingia o primeiro índice inválido. No adaptador temporário da versão original foram injetados aba 2, QTD 15, 500 × 720 px e DPI 120, com impressão dos tamanhos e instrução original intacta. O MT5 6380 reproduziu exatamente `array out of range in 'WDO_Absorption.mq5' (652,24)`. O acesso interrompe a execução e pode deixar o gráfico parcialmente atualizado. A janela vazia e a mediana zero não são necessárias para a falha. Com zero **retidos** a lista teria apenas o cabeçalho. A janela sem **novos negócios** pode coexistir com centenas de retidos. O diário não preservou aba, altura ou população exata de cada ocorrência. O texto vermelho é compatível com um rótulo criado antes da interrupção, mas não se identificou seu proprietário no gráfico original.
+
+### Auditoria de índices, estados e apresentação
+
+| Área e funções | Limites e comportamento |
+| --- | --- |
+| `LayoutAbs`, `PaginarAbs`, `Painel`, `QuebrarAbs`, `PosicaoAbs` | Separação entre população, 48 itens estáticos, 256 trechos de texto e página de até 32 linhas. Espaço disponível, quantidade restante e capacidade física determinam a página. A última página encolhe. Mudanças que retiram a página voltam à primeira. O paginador rejeita posições negativas ou excedentes. Os 13 controles têm geometria independente e título medido, com navegação sequencial quando faltam colunas. Quando nem a altura mínima cabe, ficam Relatório e Minimizar ou o painel é ocultado até a restauração de espaço. |
+| `OrdenarEventosAbs`, `SelecionarAbs`, `ResolverEventoAbs`, `LinhaEventoAbs`, `PedirRetidosAbs` | Redimensionamento, ordenação e cópia verificados. Lista virtual por ordem, IDs distintos dos slots. A chave codifica ID e posição em base 512 para até 500 slots. A releitura exige o mesmo ID. Falha ou registro removido não redireciona a consulta. Relatórios pedidos conservam instantâneo de até 500 chaves e contabilizam ausentes. |
+| `GeometriaAbs`, `TextoPainelAbs`, `Marcadores`, `OnChartEvent`, `OnDeinit` | Prefixo versionado por instância. Texto neutro na criação, remoção das sobras quando o conteúdo encolhe, atualização dos caches e descarte restrito ao prefixo atual. O código não apaga objetos antigos de autoria incerta. Nomes de botões são validados antes da ação. Marcadores usam o mesmo tempo e preço de origem, com projeção, filtro e interseção. SELL agressor indica potencial absorção compradora e BUY agressor, vendedora. |
+| `OnCalculate`, `BuffersProntos`, `BarraAbs`, `CoberturaBuffers`, `PublicarBuffers`, `ValoresAbsBarra` | Validação da série de tempo e dos 15 vetores reais no cálculo e no timer, inclusive histórico vazio ou reduzido. Provas e deslocamentos limitados a 2.000 barras. Até 500 aberturas publicadas. Revalidação do maior ID do candle. Saída curta rejeitada, ausência sem prova fica em EMPTY_VALUE. O candle é o da disponibilidade de mercado. |
+| `ProcessarLote`, `Configurar`, `Concentracao`, `Persistencia` | Valida n contra o lote recebido antes de ler a posição zero. Falha de configuração deixa o motor indisponível. As quatro alocações de configuração já eram verificadas. Anéis de registros, grupos e ocorrências usam sequências lógicas e módulo 50.000. A busca usa intervalos não vazios antes de ler b−1. Níveis são relativos ao mínimo e limitados a 129 entradas. Sem melhor faixa não há preço principal. |
+| `Evento`, `Apresentado`, `Slot`, `Detectar`, `CompactarAcompanhamentos`, `Reset` | Conferência de posição lógica, física e identidade visual. O fim normal do iterador é indisponível. A retenção escolhe o menor ID finalizado, fora de episódio e sem resultado pendente. Antes da substituição remove a referência de acompanhamento. Filas de 500, remoção por troca e percurso reverso. Não se amplia o bloqueio do rearme pelo prazo suplementar. |
+| `HorizonteVisual`, `RevisaoPerfis`, `ComparacaoAbs`, estatísticas e relatórios | 4 horizontes × 9 estados. O primário personalizado usa o quinto espaço interno, fora da matriz pública. 6 janelas válidas, 7 perfis, 64 gerações e 128 contextos com conferência do ID após a volta. A revisão dos trajetos invalida a seleção ao amadurecer um resultado já resolvido. Não recria marcadores a cada avanço de cobertura. |
+| `IndicePainel`, `FalhaIndiceAbs` | Módulo, função, estrutura, índice, quantidade, capacidade, geração, segmento, horizonte, ID e painel. Primeiro aviso imediato e repetição do mesmo tipo/contexto limitada a cinco segundos, com contador e tabela circular de 16 chaves. Erros de inicialização continuam explícitos. Sem persistência automática de negócios. |
+
+As telas Resumo e Critérios distinguem cobertura insuficiente, interrupção da fonte, janela coberta sem negócios e possível inatividade, volume sem classificação, referência indisponível e mediana zero. A ausência de negócios não determina fechamento oficial. Sem referência positiva o volume relativo permanece N/D. Não se alteraram relógios nem premissas de formação. A fronteira estabilizada decide primeiro toque e expiração. O relógio local mede disponibilidade e duração, e o timer regula captura e atualização visual.
+
+**Uso e populações.** Os padrões e as seis janelas da 06.1 foram mantidos integralmente. Na tela larga há cinco botões de tela e navegação de páginas nos dois sentidos. Na estreita, o título identifica a tela atual e a seta indica a próxima. Janela muda a geração. Horiz. e filtro só mudam a apresentação. Eventos e Horizontes usam os retidos selecionados entre gerações e janelas. O mesmo conjunto é avaliado nos quatro prazos. Ctr, Cont e Exp usam n = contrárias + continuações + expirações. Pendentes, indeterminados, inválidos, interrompidos e cobertura N/D usam o total selecionado. Cobertura N/D inclui qualidade comprometida de resultado ou trajeto e pode se sobrepor aos estados. A coorte comum exige prova até os quatro prazos. Estatísticas identifica os acumulados sem filtro da instância, da janela e da geração, os perfis retidos da janela e suas exclusões. Listar solicita todos os retidos. Gerações e Relatório mantêm o detalhamento. Nada disso representa probabilidade de lucro.
+
+**Zerar.** Dois cliques em até quatro segundos. Abre geração, fixa o corte ou aguarda o mercado, encerra pendências, compromete trajetos inacabados e libera episódios. Conserva candidatos retidos, IDs, resultados originais, revisões e totais acumulados. Não limpa captura, referência histórica nem CVD. Com o painel minimizado o comando disponível restaura a interface. Na troca de janela o primário pendente encerra conforme a regra anterior e os horizontes complementares continuam com a configuração original.
+
+**Buffers 0–14.** Compra, venda, preço, volume agressor, Delta, Delta %, volume relativo, concentração %, amplitude, estado primário, qualidade, quantidade retida, maior ID, disponibilidade em ms e cobertura. Os 15 permanecem INDICATOR_DATA, DRAW_NONE. A seleção visual não altera a exportação. Referências técnicas utilizadas incluem [ArrayResize](https://www.mql5.com/en/docs/array/arrayresize), [TextSetFont](https://www.mql5.com/en/docs/objects/textsetfont), [TextGetSize](https://www.mql5.com/en/docs/objects/textgetsize), [ObjectsDeleteAll](https://www.mql5.com/en/docs/objects/objectsdeleteall) e [CopyBuffer](https://www.mql5.com/en/docs/series/copybuffer).
+
+### Ensaios, regressão e compilação
+
+MetaEditor Clear **6410** e BTG **6380**, em diretórios de compilação separados. Indicador e oito suítes, **0 erros e 0 avisos** nos builds finais. Entrega dos dois binários da Clear. Execução matemática local no terminal portátil 6380, modo de cálculo matemático, com adaptadores que chamam as rotinas dos scripts. Sem conta, negociação ou simulação financeira. Execução gráfica adicional nos dois builds com barras artificiais, fora das instalações de uso.
+
+| Suíte / recorte | Total | Aprovados | Reprovados | Não executados | Observação |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Captura | 102 | 102 | 0 | 0 | Contagem cumulativa da 03.3 |
+| Agregação | 51 | 51 | 0 | 0 | Motor protegido |
+| Delta 11 pt | 16 | 16 | 0 | 0 | DPI 96 |
+| Delta/CVD | 63 | 63 | 0 | 0 | Motor protegido |
+| Auditoria 05.1 | 63 | 63 | 0 | 0 | DPI 96 |
+| Delta 9 pt adicional | 16 | 15 | 1 | 0 | Mesmo caso histórico de 308 px em DPI 96 |
+| Absorção 06 | 65 | 65 | 0 | 0 | Mesma contagem na base |
+| Cargas anteriores | 17 | 17 | 0 | 0 | 4 + 4 + 4 + 5 |
+| Auditoria 06.1 | 59 | 59 | 0 | 0 | Mesma contagem na base |
+| Cargas 06.1 | 6 | 6 | 0 | 0 | Cinco repetidas e uma adicional |
+| Estabilidade 06.2 | 72 | 72 | 0 | 0 | Inclui três rajadas, sessão, geometria e associação temporal |
+| Comparação na base 1.09.1 | 46 | 46 | 0 | 0 | Subconjunto comum da nova suíte |
+| Saturação forçada | 2 | 2 | 0 | 0 | Fronteira de admissão e RESET |
+| Gráfico 6380 | 30 | 30 | 0 | 0 | 26 verificações compartilhadas e 4 de interação/objetos |
+| Gráfico 6410 | 30 | 30 | 0 | 0 | Repetição com os EX5 da Clear |
+| Externo, 15 índices × 3 aberturas × 2 builds | 90 | 90 | 0 | 0 | Três posições e uma parcial coincidente por índice, sem candidatos |
+| Histórico específico de CVD em DPI 120 | 9 | 0 | 0 | 9 | Nove reprovações anteriores continuam abertas |
+| Pregão da 1.09.2 por contrato e corretora | 4 | 0 | 0 | 4 | WDO e DOL da Clear e do BTG |
+
+A rodada de 9 pt confirmou o caso antigo da 05.1, preço com 45 px e Delta −75,00 presente na célula da tabela normal. O teste exigia o texto da tabela compacta. Reproduzido com instrumentação isolada, sem alterar a expectativa. As nove reprovações antigas de layout do CVD em DPI 120 são distintas. A geometria simulada da absorção cobriu 96, 120 e 144 DPI, corpos 9 a 12, larguras 280 a 1.200, alturas 80 a 1.600 e modos normal/minimizado. Não equivale a executar a interface em todos esses monitores.
+
+Na primeira versão do novo teste H, o gerador inseria uma observação em +5 s após um toque em até +16 s. As duas versões rejeitaram a sequência. O próximo lote passou a +17 e +19 s, sem reduzir a expectativa de 12 candidatos e com verificação adicional de zero perdas. Comparação exata, excluindo tempos locais de execução, **13/13 linhas** da sequência 06.1 e **64/64 linhas** da nova (12 formações, 48 horizontes e 4 linhas de contagens). IDs, tempos, preços, lados, faixas, métricas, deduplicação e revisões conferem nos campos registrados. A versão original produziu a mesma população. Não houve diferença funcional inexplicada.
+
+A retenção normal chegou a 1.100 admissões, 500 retidos e 600 descartados, sem recusa e sem revisar o substituto por engano. Com um slot inteiramente protegido houve recusa. Para forçar 500 pendentes simultâneos, o ensaio interno expôs `Detectar` apenas em uma cópia de laboratório e injetou formações em faixas distintas, sem relaxar filtros de produção. A 501ª foi recusada uma vez, sem remover nenhuma das 500. O RESET encerrou as 500 e preservou os registros. A injeção testa admissão e não representa frequência de formações em mercado.
+
+**Leitura externa.** A tentativa antiga em IBOV só registrava o carregamento. O diário daquela execução é insuficiente para identificar a causa única. No laboratório foi necessário disponibilizar o cadastro do símbolo ao terminal. Com o mesmo EX5 da 1.09.1 recompilado no 6380 e símbolo fictício com tick 0,5, a passagem de argumentos da suíte antiga sem os quatro títulos de `input group` levou a configuração inválida e 0/15. Com os títulos, 15/15. A nova suíte imprime início, handle, erros e barras calculadas antes de copiar. O ensaio de tick size nulo também recusou a inicialização. Na 1.09.2, com 240 barras artificiais em OF062.GRADE, `BarsCalculated` retornou 240, 48 e 240 em M1, M5 e nova abertura M1. Cada `CopyBuffer` leu três barras e uma posição parcial. A barra anterior devolveu EMPTY_VALUE nos 15 índices. O primeiro lançamento do 6410 sem o catálogo personalizado não iniciou o script. A cópia portátil foi encerrada e o ensaio repetido com o catálogo. Nenhum dado de pregão foi gravado pela aplicação. Os casos com eventos e dois lados no mesmo candle passaram em memória. A exportação com eventos reais continua pendente.
+
+**Objetos e navegação.** Os testes no gráfico usaram 500 candidatos sintéticos em memória, 30 alternâncias de tela, comandos enviados ao manipulador, minimização, restauração, troca de janela, RESET em duas etapas e um objeto de controle com nome independente. Nos dois builds finais o gráfico passou de 0 a 528 objetos, incluindo o controle, e terminou em 0. O controle permaneceu intacto até a remoção pelo próprio teste. A inspeção das cinco capturas da execução individual a DPI 96 não mostrou rótulos sobre Zerar ou cortes nas linhas exibidas. O ensaio de zoom e rolagem no 6380 conservou 528 objetos nas escalas 2 e 3. Os preços simulados dos marcadores estavam fora do intervalo visível desse gráfico. A interseção foi testada por coordenadas em memória. A validação de glifos, estados e tooltips com negócios visíveis ainda é necessária.
+
+O primeiro teste com duas instâncias identificou que prefixos independentes ainda deixavam os fundos no mesmo canto. `DividirGraficoAbs` distribui os painéis desta versão por ordem de nome e tamanho disponível. `SobPainelAbs` considera os retângulos vizinhos ao projetar o marcador. Só se consultam nome e dimensões gráficas, sem compartilhar estado de fluxo. Há nova consulta a cada 500 ms ou ao mudar o gráfico. Na repetição na Clear, duas instâncias sem negócios de 10 s e 15 s ficaram em x=6 e x=989, largura 586 cada, sem interseção. O teste de remoção real registrou 54 → 27 → 0 objetos. Pode haver transição até a próxima consulta ao anexar ou retirar uma instância.
+
+O resumo de encerramento do terminal matemático 6380 voltou a mostrar a mensagem genérica “some error after pass finished” já presente na execução anterior. A razão desse aviso de encerramento permanece indeterminada. A contagem acima usa as asserções do agente, o resultado 72 de OnTester, o registro de conclusão matemática e a finalização do diário do testador. Os únicos erros críticos do agente nesta rodada foram os do adaptador intencional da linha 652.
+
+### Desempenho e memória
+
+**Pregão.** Em 18/12 a 1.09 registrou 222 candidatos (96 compradores e 126 vendedores), com 32 respostas, 18 continuações e 172 expirações em 5 s entre janelas e gerações. Essa amostra descreve comportamento do preço. Na 1.09.1, os recortes de 21/12 incluíram segmento 2, 100% classificados, zero perdas e zero evidências indisponíveis informadas, com 24 e depois 34 retidos. A referência fornecida de 28.408 ciclos tem P50 ≤ 0,100 ms. A estimativa de 44,18 MiB compreende 17.280.256 B de captura, 26.989.144 B de motor/agregação e 2.053.320 B de buffers.
+
+| Medição real, ms | 1.09 | 1.09.1 | 1.09.2 |
+| --- | --- | --- | --- |
+| Ciclo, média / P95 / P99 / pico | 0,219 / ≤1 / ≤5 / 22,955 | 0,345 / ≤1 / ≤10 / 29,169 | Pendente |
+| Objetos e painel, média / P95 / pico | N/D | 1,156 / ≤10 / 29,087 | Pendente |
+| Painel, média / P95 / pico | 0,701 / N/D / 22,904 | 0,553 / ≤5 / 25,092 | Pendente |
+| Marcadores, média / P95 / pico | N/D | 0,603 / ≤5 / 21,559 | Pendente |
+| Solicitação de redesenho, média / P95 / pico | N/D | 0,012 / ≤0,100 / 1,348 | Pendente |
+| Memória estimada | 37,08 MiB | 44,18 MiB | Depende do histórico e dos buffers do gráfico |
+
+**Cargas herdadas.** Totais em ms da primeira execução da bateria de cinco. A coluna 1.09 é histórica da 06.1. As outras duas foram executadas agora no mesmo MT5 isolado. Os 100 mil deste cenário incluem níveis variados, reentregas, trocas de segmento e perdas injetadas que o teste exige contabilizar.
+
+| Ensaio | 1.09 histórica | 1.09.1 | 1.09.2 |
+| --- | ---: | ---: | ---: |
+| 1.000 | 0,993 | 1,144 | 1,134 |
+| 10.000 | 8,863 | 10,299 | 9,574 |
+| 50.000 | 82,356 | 79,964 | 84,144 |
+| 100.000 | 107,342 | 106,807 | 106,526 |
+| 120 episódios | 12,837 | 13,425 | 14,081 |
+| 160 candidatos e 8 acompanhamentos simultâneos | N/D | 9,620 | 9,094 |
+
+**Cargas novas.** Duas execuções sequenciais no mesmo terminal, com 64 negócios por milissegundo, três níveis e lotes de até 512. Valores em ms. Total inclui geração da entrada, média e percentis medem a entrega incremental. Na sessão a unidade é um avanço simulado e nos episódios é a sequência do episódio. P50/P95/P99 são tetos do histograma. A 1.09 não executou essas novas cargas.
+
+| Versão | Cenário | Total | Média | P50 ≤ | P95 ≤ | P99 ≤ | Pico | Máx. retidos |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.09.1 | 100.000 | 221,774 | 1,1191 | 2,000 | 2,000 | 2,000 | 2,064 | 1 |
+| 1.09.2 | 100.000 | 223,724 | 1,1289 | 1,972 | 1,972 | 1,972 | 1,972 | 1 |
+| 1.09.1 | 500.000 | 1.414,391 | 1,4344 | 2,000 | 2,000 | 2,296 | 2,296 | 1 |
+| 1.09.2 | 500.000 | 1.448,300 | 1,4689 | 2,000 | 2,798 | 2,798 | 2,798 | 1 |
+| 1.09.1 | 1.000.000 | 3.103,062 | 1,5737 | 2,000 | 3,332 | 3,332 | 3,332 | 1 |
+| 1.09.2 | 1.000.000 | 2.845,406 | 1,4433 | 2,000 | 2,000 | 2,783 | 2,783 | 1 |
+| 1.09.1 | 1.100 episódios | 124,909 | 0,1135 | 0,250 | 0,250 | 0,250 | 0,603 | 500 |
+| 1.09.2 | 1.100 episódios | 145,091 | 0,1318 | 0,250 | 0,250 | 0,250 | 0,577 | 500 |
+| 1.09.1 | 12 h simuladas | 401,558 | 0,0093 | 0,100 | 0,100 | 0,100 | 0,505 | 0 |
+| 1.09.2 | 12 h simuladas | 407,331 | 0,0094 | 0,100 | 0,100 | 0,100 | 0,288 | 0 |
+
+Todas as linhas registraram zero recusas e zero falhas, motor/agregação estimados em 26.989.144 B. A estimativa do motor não abrange a memória dos objetos do terminal. Sem renderização no cálculo matemático. A sessão abrangeu 43.200 avanços de um segundo, 10.800 negócios, longos períodos vazios, 12 RESETs, seis janelas, três segmentos e salto de sexta a segunda sem prova. O ensaio de episódios durou cerca de 9h10 de mercado simulado. A duração em terminal real foi de segundos.
+
+Em rajadas de 512 por entrega, o P95 de lote excedeu a referência de 1 ms para ciclo de pregão. A carga concentra centenas de registros no mesmo processamento e as médias de ambas as versões passaram de 1 ms. O ensaio com 1 milhão durante compilação simultânea chegou a 4.228,935 ms, pico 3,087 ms. A tabela usa a repetição sem essa concorrência. Uma rodada não estabelece ganho ou regressão de latência. A medição local não inclui captura do feed nem redesenho. Ainda faltam P95 ≤ 1 ms e P99 ≤ 10 ms do ciclo real, P95 ≤ 0,100 ms de redesenho e a comparação dos picos de painel e marcadores. Não se reduziram filtros ou cobertura para obter tempos menores.
+
+### Roteiro de instalação e validação real
+
+1. **Inicialização.** No MT5 da Clear, abra a pasta de dados e use uma subpasta nova em `MQL5\Indicators`, por exemplo `WDO062`. Copie o EX5 da 1.09.2, atualize o Navegador e confira o título em gráfico limpo do WDO vigente M1. Para recompilar, mantenha os cinco includes de produção junto ao MQ5 e use o MetaEditor do terminal correspondente. Confira tick size, contrato, vencimento, captura 50 ms, estabilização 500 ms, 50.000 negócios, janela 10 s, retenção 500 e visual 250 ms. Preserve os demais padrões da 06.1. Observe o aquecimento de pelo menos 20 blocos válidos, inclusive antes de abrir e ao iniciar depois do expediente.
+2. **Pregão.** Depois do aquecimento, mantenha a configuração fixa por pelo menos 60 minutos. Use Relatório, Listar e Gerações. Registre por corretora, símbolo, vencimento, data e segmento a fronteira, continuidade, classificação, perdas, evidências, IDs, candidatos, recusas, resultados de H5/H10/H15/H30, coorte comum, revisões, memória, percentis e picos. Não interprete ausência de cobertura como perda confirmada.
+3. **Interface.** Percorra Resumo, Critérios, Eventos, Horizontes e Estatísticas. Teste páginas, última página incompleta, filtros e minimizar/restaurar. Com Todos, alterne só Horiz. e compare IDs e contagens sem confundir novos eventos com o efeito do clique. Verifique Zerar, textos longos, cliques reais, tooltips, zoom, rolagem, altura, DPI e desaparecimento de marcadores que cruzam o painel. Confira que reaparecem no preço e tempo originais. Só depois altere Janela para 15 s e observe o corte e os acompanhamentos antigos.
+4. **Inatividade.** Passe pelo final da sessão com ao menos 14 retidos quando possível. Em Eventos, deixe altura para 15 ou mais linhas. Verifique também Critérios com zero negócios e mediana zero. Teste navegação e relatório até a próxima sessão, se possível. Procure erros de índice/divisão, falsos sinais, perdas sem evidência ou expiração por hora local. Observe separadamente desconexão, retomada, segmento e virada de data.
+5. **Integração.** Instale o EX5 da suíte em `MQL5\Scripts`. Use `LeituraExterna062=true` e `Indicador062=WDO062\WDO_Absorption` no campo de parâmetros para o exemplo acima. Confira 15/15 em M1, M5 e M1. A leitura cria instância própria a partir da anexação. Para conferir sinais ao vivo, acompanhe um consumidor com handle mantido durante a formação e compare o candle de disponibilidade com o relatório dessa mesma instância. Confira eventos múltiplos, série curta e recarga. Reserve `ObjetosGrafico062` para gráfico isolado, pois cria marcadores sintéticos temporários. Teste duas instâncias reais, convivência com Delta/CVD, RESET independente em ambos os sentidos, troca de timeframe e remoção. Verifique que não restou objeto da instância removida.
+6. **Outras fontes.** Repita a validação separadamente para WDO e DOL da Clear e WDO e DOL do BTG. Registre build e qualidade de cada feed. Em caso de incompatibilidade do EX5 da Clear com um terminal anterior, recompile os fontes no respectivo MetaEditor. Nenhuma dessas quatro amostras reais da 1.09.2 foi coletada nesta entrega.
+
+**Encerramento.** Ficam pendentes a estabilidade prolongada no terminal com feed, os quatro recortes reais, a inspeção dos sinais externos com negócios e a avaliação visual e de latência nas condições acima. A aprovação sintética não substitui o pregão. A Etapa 07 — Score e regiões de defesa não foi iniciada.

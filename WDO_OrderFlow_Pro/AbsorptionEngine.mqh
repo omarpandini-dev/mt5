@@ -1,4 +1,4 @@
-﻿#ifndef WDO_ABSORPTION_ENGINE_MQH
+#ifndef WDO_ABSORPTION_ENGINE_MQH
 #define WDO_ABSORPTION_ENGINE_MQH
 
 #include "FlowAggregation.mqh"
@@ -9,6 +9,30 @@
 #define AB_REFERENCIAS 60
 #define AB_MAX_AMPLITUDE 128
 #define AB_JANELAS_ATIVAS 6
+
+// Contexto da instância. Os consumidores sem painel usam "N/D".
+string abs_painel_diag="N/D";
+void FalhaIndiceAbs(string modulo,string funcao,string estrutura,int indice,int qtd,int capacidade,
+                    long geracao=0,long segmento=0,int horizonte=-1,long id=0)
+  {
+   // Limita apenas a repetição da mesma falha. Mantém o primeiro registro de cada tipo.
+   static string chaves[16];
+   static ulong tempos[16];
+   static int suprimidos[16],proximo=0;
+   string chave=modulo+funcao+estrutura+IntegerToString(geracao)+"/"+IntegerToString(segmento);
+   ulong agora=GetTickCount64();
+   int k=0;
+   while(k<16 && chaves[k]!=chave) k++;
+   if(k==16)
+     {
+      k=proximo; proximo=(proximo+1)%16;
+      chaves[k]=chave; suprimidos[k]=0;
+     }
+   else if(agora-tempos[k]<5000) { suprimidos[k]++; return; }
+   PrintFormat("ABS 1.09.2 | %s %s | %s índice=%d qtd=%d capacidade=%d geração=%I64d segmento=%I64d horizonte=%d ID=%I64d painel=%s repetidas=%d",
+               modulo,funcao,estrutura,indice,qtd,capacidade,geracao,segmento,horizonte,id,abs_painel_diag,suprimidos[k]);
+   tempos[k]=agora; suprimidos[k]=0;
+  }
 
 enum JanelaAbsorcao { Abs3s=3, Abs5s=5, Abs10s=10, Abs15s=15, Abs30s=30, Abs60s=60 };
 const int AbsJanelas[AB_JANELAS_ATIVAS]={3,5,10,15,30,60};
@@ -49,7 +73,7 @@ string NomeEstadoAbs(EstadoAbsorcao estado)
 string NomeQualidadeAbs(QualidadeAbsorcao qualidade)
   {
    const string nomes[]={"N/D","Observada","Interrompida","Evidência tardia","Evidência indisponível"};
-   return nomes[(int)qualidade];
+   return (int)qualidade>=0 && (int)qualidade<ArraySize(nomes) ? nomes[(int)qualidade] : "N/D";
   }
 string NomeMotivoAbs(int i)
   {
@@ -63,7 +87,7 @@ string NomeEncerramentoAbs(EncerramentoAbsorcao motivo)
   {
    const string nomes[]={"", "Segmento", "Sessão", "Fluxo interrompido", "Buffer", "Inclusão tardia",
                          "Salto de evidências", "RESET", "Configuração", "Registro inválido"};
-   return nomes[(int)motivo];
+   return (int)motivo>=0 && (int)motivo<ArraySize(nomes) ? nomes[(int)motivo] : "N/D";
   }
 string LadoAbs(LadoNegocio lado)
   { return lado==Comprador ? "BUY" : (lado==Vendedor ? "SELL" : "N/D"); }
@@ -233,6 +257,12 @@ void ContarAbsBarra(SAbsBarra &b,int slot,const SAbsEvento &e)
   }
 void ValoresAbsBarra(const SAbsBarra &b,const SAbsEvento &e,bool cobertura,double &valores[])
   {
+   if(ArraySize(valores)<15 || b.qtd<=0 || e.id<=0 || b.ultimo_id!=e.id)
+     {
+      ArrayInitialize(valores,EMPTY_VALUE);
+      FalhaIndiceAbs("Motor",__FUNCTION__,"valores/barra",14,b.qtd,ArraySize(valores),e.geracao,e.origem.janela.qualidade.segmento,e.primario,e.id);
+      return;
+     }
    SAbsMetricas m=e.origem;
    double zero=cobertura ? 0 : EMPTY_VALUE;
    valores[0]=b.buy ? 1 : zero;
@@ -262,7 +292,7 @@ private:
    SAbsEstatistica geral,por_janela[AB_JANELAS_ATIVAS];
    SAbsGeracao geracoes[AB_GERACOES];
    SAbsContexto contextos[AB_CONTEXTOS];
-   long contexto_atual,revisao_horizontes;
+   long contexto_atual,revisao_horizontes,revisao_trajetos;
    SAbsOcorrencia correspondencias[];
    long registro_de,registro_fim,grupo_fim,descartado_ate,protegido_ate,protegido_segmento;
    long janela_avaliada,segmento_avaliado,proximo_evento,revisao,ultimo_publicado;
@@ -395,6 +425,11 @@ private:
      {
       long inicio=m.janela.totais.minimo,fim=m.janela.totais.maximo;
       SFlowTotals niveis[AB_MAX_AMPLITUDE+1];
+      if(inicio<=0 || fim<inicio || fim-inicio>=ArraySize(niveis) || fim==LONG_MAX)
+        {
+         FalhaIndiceAbs("Motor",__FUNCTION__,"níveis",(int)(fim-inicio),m.janela.totais.negocios,ArraySize(niveis),dados.geracao,dados.segmento);
+         return;
+        }
       ZeroMemory(niveis);
       double pico_buy=0,pico_sell=0,melhor=0;
       for(long p=inicio;p<=fim;p++)
@@ -519,7 +554,7 @@ private:
    void ReverHorizonte(SAbsEvento &e,int h,QualidadeAbsorcao q,EncerramentoAbsorcao motivo,
                        long msc,datetime local,ulong agora,bool resultado,bool formacao=false)
      {
-      e.horizontes[h].metricas_fechadas=true;
+      e.horizontes[h].metricas_fechadas=true; revisao_trajetos++;
       e.horizontes[h].metricas_comprometidas=true;
       if(e.horizontes[h].qualidade_metricas!=AbsEvidenciaND || q==AbsEvidenciaND)
         { e.horizontes[h].qualidade_metricas=q; e.horizontes[h].motivo_metricas=motivo; }
@@ -749,7 +784,7 @@ private:
          e.horizontes[h].metricas_ate=MathMax(e.horizontes[h].metricas_ate,limite);
          if(h==e.primario && Pendente(e)) e.observado_ate=e.horizontes[h].metricas_ate;
          if(limite<e.horizontes[h].prazo) continue;
-         e.horizontes[h].metricas_fechadas=true;
+         e.horizontes[h].metricas_fechadas=true; revisao_trajetos++;
          if(AbsResultadoPendente(e.horizontes[h]))
            {
             FixarResultado(e,h,AbsSemDesfecho,limite,local,agora);
@@ -1037,6 +1072,11 @@ private:
    void ProcessarLote(const EventoFluxo &entrada[],int n,ContinuidadeFluxo &c,bool confirmada,
                       const LacunaFluxo &lacuna,long ultimo,long primeiro,long alvo,datetime local,ulong agora)
      {
+      if(n<0 || n>ArraySize(entrada))
+        {
+         FalhaIndiceAbs("Motor",__FUNCTION__,"entrada",n-1,n,ArraySize(entrada),dados.geracao,dados.segmento);
+         return;
+        }
       dados.ciclos++;
       if(dados.aguarda_corte && alvo>0)
         {
@@ -1115,6 +1155,8 @@ public:
    bool Configurar(const SAbsConfig &c,const PropriedadesFluxo &p)
      {
       configurado=false;
+      ZeroMemory(dados); ZeroMemory(atual);
+      quant_acomp=0; quant_episodios=0;
       if(!c.Valida() || !Positivo(p.grade) || p.nome=="") return false;
       cfg=c; propriedades=p;
       SFlowAggregationConfig ag;
@@ -1123,10 +1165,10 @@ public:
       if(!agregacao.Configurar(ag,p) || ArrayResize(registros,AB_CAPTURA)!=AB_CAPTURA ||
          ArrayResize(grupos,AB_CAPTURA)!=AB_CAPTURA || ArrayResize(eventos,c.eventos)!=c.eventos ||
          ArrayResize(correspondencias,AB_CAPTURA)!=AB_CAPTURA) return false;
-      ZeroMemory(cursor); ZeroMemory(dados); ZeroMemory(desempenho); ZeroMemory(atual);
+      ZeroMemory(cursor); ZeroMemory(desempenho);
       calendario.operacional.Limpar(p.vencimento,CvdSessaoND);
       ZeroMemory(geral); ZeroMemory(por_janela); ZeroMemory(geracoes); ZeroMemory(contextos);
-      quant_acomp=0; quant_episodios=0; contexto_atual=0; revisao_horizontes=0;
+      quant_acomp=0; quant_episodios=0; contexto_atual=0; revisao_horizontes=0; revisao_trajetos=0;
       dados.geracao=1;
       AbrirGeracao(AbNenhum,0,0);
       janela_avaliada=0; segmento_avaliado=0; proximo_evento=0; revisao=0; ultimo_publicado=0;
@@ -1183,7 +1225,7 @@ public:
      }
    void EvidenciaPublicada(const InclusaoTardiaFluxo &e,const ContinuidadeFluxo &c,datetime local,ulong agora)
      {
-      if(e.id<=dados.evidencia_id) return;
+      if(!configurado || e.id<=dados.evidencia_id) return;
       long anterior=dados.evidencia_id;
       dados.evidencia_id=e.id;
       if(e.id>anterior+1) SaltoEvidencias(anterior+1,e.id-1,0,c,local,agora);
@@ -1191,6 +1233,7 @@ public:
      }
    void Reset(long mercado,datetime local,ulong agora,EncerramentoAbsorcao motivo=AbReset)
      {
+      if(!configurado) return;
       dados.corte=MathMax(dados.corte,MathMax(mercado,MathMax(dados.fronteira,dados.ultimo_negocio)));
       dados.aguarda_corte=mercado<=0;
       int i=(int)(dados.geracao%AB_GERACOES);
@@ -1209,7 +1252,7 @@ public:
                FixarResultado(eventos[slot],h,AbsEncerrado,0,local,agora);
             eventos[slot].horizontes[h].motivo_metricas=motivo;
             eventos[slot].horizontes[h].motivo=motivo;
-            eventos[slot].horizontes[h].metricas_fechadas=true;
+            eventos[slot].horizontes[h].metricas_fechadas=true; revisao_trajetos++;
             eventos[slot].horizontes[h].metricas_comprometidas=true;
            }
          if(Pendente(eventos[slot])) Desfecho(eventos[slot],AbsEncerrado,0,local,agora,motivo);
@@ -1220,6 +1263,7 @@ public:
      }
    bool AlterarJanela(int segundos,long mercado,datetime local,ulong agora)
      {
+      if(!configurado) return false;
       SAbsConfig opcoes=cfg;
       opcoes.janela=segundos;
       if(!opcoes.Valida()) return false;
@@ -1264,6 +1308,8 @@ public:
       return true;
      }
    long UltimoContexto() const { return contexto_atual; }
+   // A coorte comum também muda ao fechar o trajeto de um toque já consolidado.
+   long RevisaoPerfis() const { return revisao_horizontes+revisao_trajetos; }
    long RevisaoHorizontes() const { return revisao_horizontes; }
    void Perfis(SAbsPerfis &r,int janela=0,long geracao=0) const
      {
@@ -1306,7 +1352,14 @@ public:
    long Revisao() const { return revisao; }
    bool Evento(int slot,SAbsEvento &r) const
      {
-      if(slot<0 || slot>=dados.retidos) return false;
+      if(!configurado || slot<0 || slot>=dados.retidos || slot>=ArraySize(eventos))
+        {
+         // slot==retidos também é a sentinela normal dos iteradores da API.
+         if(slot!=dados.retidos || dados.retidos>ArraySize(eventos))
+            FalhaIndiceAbs("Motor",__FUNCTION__,"eventos",slot,dados.retidos,ArraySize(eventos),dados.geracao,dados.segmento);
+         ZeroMemory(r);
+         return false;
+        }
       r=eventos[slot]; return true;
      }
    bool Ultimo(SAbsEvento &r) const
@@ -1317,7 +1370,12 @@ public:
      }
    void Apresentado(int slot,long id,datetime local,ulong agora=0)
      {
-      if(slot>=0 && slot<dados.retidos && eventos[slot].id==id && eventos[slot].visual_local==0)
+      if(slot<0 || slot>=dados.retidos || slot>=ArraySize(eventos) || eventos[slot].id!=id)
+        {
+         FalhaIndiceAbs("Motor",__FUNCTION__,"marcador",slot,dados.retidos,ArraySize(eventos),dados.geracao,dados.segmento,-1,id);
+         return;
+        }
+      if(eventos[slot].visual_local==0)
         { eventos[slot].visual_local=local; eventos[slot].visual_ms=agora; }
      }
    long Bytes() const
