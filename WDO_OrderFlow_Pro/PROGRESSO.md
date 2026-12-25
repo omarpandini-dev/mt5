@@ -17,7 +17,7 @@
 | 06 | Motor de absorção | 1.09 avaliada preliminarmente no WDO da Clear em 18/12/2026 |
 | 06.1 | Auditoria e refinamento da absorção | Entrega 1.09.1 / validação em pregão pendente |
 | 06.2 | Estabilidade e casos extremos da absorção | Implementação 1.09.2 concluída / validação em pregão pendente |
-| 07 | Score e regiões de defesa | Pendente |
+| 07 | Score e regiões de potencial defesa | Implementação 1.10 concluída / validação em pregão pendente |
 | 08 | Livro de ofertas e liquidez | Pendente |
 | 09 | Possíveis icebergs | Pendente |
 | 10 | Heatmap de liquidez | Pendente |
@@ -896,3 +896,140 @@ Em rajadas de 512 por entrega, o P95 de lote excedeu a referência de 1 ms para 
 6. **Outras fontes.** Repita a validação separadamente para WDO e DOL da Clear e WDO e DOL do BTG. Registre build e qualidade de cada feed. Em caso de incompatibilidade do EX5 da Clear com um terminal anterior, recompile os fontes no respectivo MetaEditor. Nenhuma dessas quatro amostras reais da 1.09.2 foi coletada nesta entrega.
 
 **Encerramento.** Ficam pendentes a estabilidade prolongada no terminal com feed, os quatro recortes reais, a inspeção dos sinais externos com negócios e a avaliação visual e de latência nas condições acima. A aprovação sintética não substitui o pregão. A Etapa 07 — Score e regiões de defesa não foi iniciada.
+
+## ETAPA 07 — IMPLEMENTAÇÃO CONCLUÍDA / VALIDAÇÃO EM PREGÃO PENDENTE
+
+**WDO ABSORPTION SCORE & DEFENSE ZONES 1.10**
+
+### Auditoria anterior à implementação, 23/12/2026
+
+O inventário e os SHA-256 anteriores estão no [diário da etapa](tests/verificacao-etapa07.log). O backup-1.09.2.zip inclui os sete ZIP anteriores. Extração isolada em WDO07v110/base com verificação de nomes, tamanhos e SHA-256 de 49/49 arquivos. Dependências da absorção 1.09.2 conferidas em OrderFlow, FlowAggregation, DeltaCVD, AbsorptionAudit e AbsorptionEngine.
+
+Na cópia portátil Clear 6410, os EX5 originais deram 102/102 na captura, 51/51 na agregação, 15/16 em Delta 9 pt, 63/63 em CVD, 63/63 na auditoria 05.1, 65/65 em absorção, 59/59 na auditoria 06.1 e 72/72 em estabilidade. Cargas distintas 4+4+4+5+6 aprovadas. Reproduzida a falha anterior do Delta −75 na tabela compacta em DPI 96. As nove falhas históricas do CVD em DPI 120 seguem abertas, sem reexecução. Os 681/682 da entrega anterior abrangem outros recortes.
+
+Em 1.09.2, Configurar zera os acumulados do detector e reinicia a geração em 1. MontarContexto troca a cadeia quando muda conta, empresa, servidor ou contrato. Nova anexação e reinicialização podem criar outra instância com outro prefixo. RESET e alteração de janela avançam a geração e marcam corte, preservando acumulados, candidatos retidos e cursores. Os tempos do indicador têm escopo da instância. RegistrarLacuna incrementa o segmento e registra causa e intervalo em anel de 64. O cursor de negócios avança pelo lote estabilizado, até 512 registros por entrega. O de evidências avança separadamente por ProximaInclusao, limitado pelo piso e pelas 64 inclusões retidas. SaltoEvidencias soma IDs inacessíveis e registra o último intervalo. Perdas de negócios são contabilizadas por outros saltos, no lote. O motor pode rever a referência e a formação, ou apenas os horizontes.
+
+Os recortes de 22/12 (segmento 59, 521 evidências indisponíveis e pico de 1.139,285 ms pela manhã, contra 26, zero e 32,099 ms às 18h05min30s) não demonstram o mesmo ciclo de vida. Identidades e causa da mudança N/D. As 521 evidências não quantificam negócios perdidos. A referência da tarde é WDOF27 M1 ClearInvestimentos-DEMO 6410, 42.518 válidos, 167 candidatos e 162 na coorte comum. As diferenças de perfil são hipótese de pesquisa. Nenhuma reconstrução individual ou calibração a partir desses agregados.
+
+### Arquitetura e método
+
+A 1.10 usa um único produtor OrderFlow por instância. O detector protegido agrega e forma os candidatos da 1.09.2. Um cursor adicional de leitura no mesmo anel observa exclusivamente os negócios publicados até o ID consumido pelo detector. Não faz consultas adicionais ao feed. A camada considera a fronteira estabilizada e, se o cursor ficar sem prova de cobertura, suspende o acompanhamento ou invalida as regiões. A identidade de auditoria inclui prefixo da instância, gráfico, início local, fonte e número do contexto. Para comparar os dois indicadores, registre esses campos separadamente. Trocar conta, fonte ou contrato descarta o contexto anterior depois de encerrá-lo. Nova inicialização também termina a retenção em memória.
+
+- [AbsorptionScore.mqh](AbsorptionScore.mqh) contém a fórmula, revisão, seleção e estatística. O slot do Score é pareado com o slot e o ID do evento original do motor. Ali permanecem símbolo, sessão, segmento, geração, parâmetros, janela, medidas e datas de detecção. O Score retém separadamente versão, tempos de formação, disponibilidade e fronteira, componentes e quatro revisões. Disponibilidade é a marca de mercado publicada pelo motor. A detecção local tem resolução de segundos e o relógio monotônico mede intervalos. Uma revisão de trajeto sem comprometimento da formação não reduz a intensidade inicial.
+- [DefenseZones.mqh](DefenseZones.mqh) contém o agrupamento, os estados e a coordenação com o anel. A busca de rompimento usa gatilhos extremos das faixas abertas. Os prazos ficam indexados pelo próximo vencimento. A associação e a revisão reavaliam conflitos quando necessário. A detecção, deduplicação, rearmamento e os quatro horizontes pertencem integralmente ao motor anterior.
+- [WDO_AbsorptionScore.mq5](WDO_AbsorptionScore.mq5) deriva a interface e a projeção legada do fonte 1.09.2 e consome os módulos acima. Os padrões da captura e do detector permanecem em 50 ms, estabilização 500 ms, anel de 50.000, janela de 10 s selecionável entre 3/5/10/15/30/60, referência 20 a 60 blocos, relativo 3×, dominância 70%, concentração 60%, agressão 100, 10 negócios, três horários, amplitude 2 e progresso 1 tick, classificação 95%, faixa de um a três níveis, resposta e continuação de 2 ticks, retenção de 500 e atualização visual 250 ms. O acompanhamento primário padrão é H5, além das leituras independentes H5/H10/H15/H30.
+
+**Intensidade experimental 1.10.** Seja L(x) o valor limitado a [0,1]. D e C chegam em pontos percentuais. As âncoras permanecem fixas ao mudar filtros do detector.
+
+| Componente | Pontos |
+| --- | --- |
+| Volume relativo R original | 30 × L(ln(R/3) / ln(10/3)) |
+| Foco | 12,5 × [L((D−70)/30) + L((C−60)/40)] |
+| Contenção | 12 × L(1−A/2) + 18 × L(1−P máximo) |
+| Persistência | 15 × L((H−3)/9), com H horários agressores distintos na faixa |
+
+A soma é limitada a [0,100]. O progresso agressor do motor já é não negativo. As classes começam em 0, 20, 40, 60 e 80, respectivamente muito baixa, baixa, moderada, alta e muito alta. A=(3,70,60,2,1,3) deu 0 válido. B=(10,100,100,0,0,12) deu 100. Com R=√30, D=85, C=80, A=1, P=0, H=6, foram 15 + 12,5 + 24 + 5 = 56,5. Com P entre 0 e 1 deu 38,5. Dados ausentes, não finitos ou inconsistentes produziram N/D com motivo. O perfil em bloco, a distribuição e os desfechos posteriores não conferem pontos. A intensidade descreve a formação, sem estimar retorno financeiro ou identificar participantes.
+
+### Regiões de potencial defesa
+
+O primeiro evento válido, inclusive Score zero, inicia uma região própria na faixa real, na disponibilidade de mercado. SELL agressor sugere defesa compradora e BUY agressor, vendedora. As distâncias usam índices da grade do contrato. A largura é a diferença dos extremos. Com tick 0,5, 5660,0–5661,5 tem 3 ticks e 4 níveis. Parâmetros experimentais alteráveis na inicialização.
+
+| Controle | Padrão e regra |
+| --- | --- |
+| DistanciaTicks / LarguraTicks | 1 / 3. A união não pode exceder a largura. Limite configurável de 16 ticks, com até 17 geometrias por região. |
+| SemReforcoSeg / IdadeMaximaSeg | 120 / 300. Vale o primeiro prazo atingido com cobertura. A mesma marca já não admite reforço. |
+| EpisodiosMinimos / RompimentoTicks | 2 / 2. O primeiro episódio conta na média. |
+| ScoreCriacao | 0. Se alterado, restringe só a criação regional. A população original do detector é preservada. |
+| RetencaoRegioes | 500. Reutiliza o menor horário de encerramento e depois o menor ID. Se todos estiverem abertos, inclusive suspensos, recusa e conta. |
+| Desenho | Até 40 regiões e 100 faixas por padrão, ambos ajustáveis de 1 a 500. Até 500 marcadores, limitados pela retenção. |
+
+Uma associação exige o mesmo contexto, símbolo, lado, sessão, segmento e geração. A preferência é menor distância, mais níveis em comum, criação mais recente e menor ID. Cada candidato entra no máximo uma vez em ordem crescente de publicação do motor. Primeiro episódio é a base. Para reforçar, exigem-se novo episódio próprio, ausência de relação declarada, janela (de, até] posterior sem sobreposição e intervalo de IDs estritamente posterior ao máximo já visto. Prova incompleta impede novo crédito independente. Associação dependente admite expansão compatível sem renovar prazo, somar volume ou aumentar a média. O volume é a soma da agressão das janelas independentes dentro daquela região. Não somar entre regiões. A API não fornece uma lista exata de todos os negócios compartilhados.
+
+Inicial passa a reforçada ao atingir o mínimo. Suspensa indica acompanhamento sem cobertura suficiente e só admite retomada explícita com cobertura. Negócio válido estabilizado em ou além do piso menos dois ticks na compra, ou teto mais dois na venda, rompe a região. Guarda o primeiro toque, ID, preço, limite, distância, estado anterior e momento de disponibilização. Cada expansão usa sua própria data. Se um toque anterior só se estabiliza depois de um reforço, a força fica comprometida. O prazo estabilizado pode expirar a região. Fim de sessão, geração ou RESET encerram. Lacuna de segmento, perda ou dependência comprometida invalidam por qualidade. Inclusões tardias também verificam conservadoramente o intervalo entre o início da referência e o fim da região, inclusive quando o candidato já saiu da retenção. Essa aproximação pode invalidar mais regiões que o estritamente necessário. Regiões encerradas mantêm o desfecho e a revisão separada. Nenhuma reativação automática após invalidação. Interseções de lados opostos exibem conflito, sem compensar os Scores.
+
+### Interface, consulta e buffers
+
+Há acesso direto às sete telas quando há espaço para quatro colunas. Em área estreita a navegação é sequencial, com modo mínimo em altura insuficiente. Use **+ Filtros** para alterar Score visual em passos de 20, marcas, faixas, reforçadas, iniciais, encerradas, números e detalhes. O filtro de lado e o horizonte permanecem na barra principal. Esses cliques não alteram a captura. Alterar parâmetros pela janela de propriedades do MT5 reinicializa a instância. **Janela** cria geração e **Zerar** exige segundo clique. **Listar** em Eventos e Regiões usa IDs verificados. **Gerações** fica em Estatísticas. **Relatório** nas outras telas apresenta o estado e inicia a emissão parcelada das estatísticas. O indicador usa prefixo próprio e libera objetos e timer. Regiões de um preço usam linha horizontal delimitada. Outras usam retângulos sem preenchimento. As faixas começam no segundo inteiro seguinte quando há fração e terminam no segundo completo já observado. Trechos subsegundo podem não aparecer. A cor representa o estado atual, sem reconstruir um histórico visual de todos os estados.
+
+No relatório, os totais do detector são acumulados por contexto. As distribuições de Score e a coorte comum são fotografias dos retidos agrupadas por geração, janela, faixa, lado, perfil, qualidade, estado primário, região e independência. Perfis se sobrepõem. O código de região 0 no agrupamento significa sem associação. As letras P/R/C/E/?/Inv/Int representam pendente, contrária, continuação, expiração, indeterminado, invalidado e interrompido. As frações usam R/n, R/(R+C) e cobertura válida/n. A coorte comum exige Score válido e quatro trajetos completos com qualidade observada. A primeira razão de exclusão é Score, depois qualidade e finalmente prazo. O alerta com menos de 30 na coorte é descritivo. Não somar relatórios sucessivos.
+
+Todos os índices são buffers double INDICATOR_DATA com DRAW_NONE. Ausência é EMPTY_VALUE. C e V designam lados passivos inferidos. Os índices 0 a 14 mantêm a regra anterior por candle de disponibilidade, com as revisões atuais do evento retido. Preços são cotação, volumes em unidades negociadas, percentuais em pontos percentuais e IDs são locais ao contexto.
+
+| Índice | Contrato |
+| --- | --- |
+| 0, 1 | Presença C, V igual a 1. Zero só com cobertura integral demonstrada. |
+| 2–8 | Preço principal, volume agressor, Delta, Delta %, relativo em múltiplos, concentração %, amplitude em ticks do maior ID. |
+| 9 | Estado primário 0 inativo, 1 candidato, 2 em observação, 3 contrária, 4 continuação, 5 indeterminado, 6 sem desfecho, 7 invalidado, 8 encerrado. |
+| 10 | Qualidade 0 N/D, 1 observada, 2 interrompida, 3 tardia, 4 evidência indisponível. |
+| 11–14 | Quantidade retida, maior ID, disponibilidade de mercado em ms desde a época do terminal, cobertura comprovada igual a 1. |
+| 15, 16 | Score inicial C, V em pontos 0–100. Zero válido. Falta de cálculo devolve EMPTY_VALUE. |
+| 17, 18 | IDs dos candidatos selecionados C, V. |
+| 19, 20 | Qualidade C, V. 0 indisponível, 1 válida, 2 comprometida, 3 invalidada. |
+| 21–25 | Piso, teto, média válida dos independentes em pontos, ID e estado da região C. |
+| 26–30 | Mesma sequência para V. Estados 1 inicial, 2 reforçada, 3 suspensa, 4 rompida, 5 invalidada por qualidade, 6 expirada, 7 encerrada. |
+
+Os índices 15–30 publicam somente no candle corrente. Por lado vence o maior Score válido, depois a primeira disponibilidade e o menor ID. Sem válido, mostra o primeiro registro auditável com sua qualidade. Revisões no candle atual refazem a seleção. Para região, prevalece a mudança mais recente na ordem de processamento entre abertas ou encerradas/revisadas no candle. Média suspensa ou comprometida fica vazia. Uma barra pode omitir outras mudanças intrabar. Os candles fechados dos novos índices não são corrigidos com dados posteriores. Recarregar o histórico limpa as fotografias, sem reconstrução retroativa. A projeção é limitada a 2.000 candles. Referências técnicas consultadas em [SetIndexBuffer](https://www.mql5.com/en/docs/customind/setindexbuffer), [CopyBuffer](https://www.mql5.com/en/docs/series/copybuffer) e [ObjectCreate](https://www.mql5.com/en/docs/objects/objectcreate).
+
+### Integridade e ensaios
+
+O único arquivo anterior modificado foi PROGRESSO.md. Os outros 48 arquivos da extração continuam idênticos. A tabela traz o SHA-256 comum antes e depois.
+
+| Protegido | SHA-256 |
+| --- | --- |
+| AbsorptionEngine.mqh | `98B72EAE36E9181793F7BE5B866C0355D8D4E4F58357E36B5B346BE9CC9DAE3C` |
+| DeltaCVD.mqh | `15170E8006064D249D27DC78019A5E5C4DCBC3A7029CB833A1162C76077843D5` |
+| FlowAggregation.mqh | `42D8C14E92938A2B7B5E2F47F9B64C2B532DF26614AB27F6310FC9B1AA0F8CA8` |
+| OrderFlow.mqh | `75BE6B8EC9917E1484CCF46B55D3E7DC1D69F26C06CECA220AB48544E7F42981` |
+| WDO_Absorption.ex5 | `CC70E66C7740902833778E1B3223AF1C761578AB71C48E7BC534651ACC875E8A` |
+| WDO_Absorption.mq5 | `C974BF68C0F81F61A7AC226A76CA506B5F247E9D0D9B289BFB0378D9C4AEE863` |
+| WDO_CVD_Delta.mq5 | `556698C8F8F04EBB95EE830F6E835A67E7F43D336313CBBDD3FF2B41E69C2378` |
+| WDO_Diagnostico.mq5 | `1E473B5642205476F76576687A00534E01CB8EBFEE464AF183077E70C5F98132` |
+
+**Compilação e entrega.** Os três programas finais compilaram em cópias isoladas dos MetaEditors Clear 5.0.0.6410 e Banco BTG Pactual 5.0.0.6380. Seis compilações com zero erros e zero avisos. Os EX5 entregues [indicador](WDO_AbsorptionScore.ex5), [Score](tests/AbsorptionScoreTestes.ex5) e [regiões](tests/DefenseZonesTestes.ex5) são da Clear 6410. Os testes BTG usaram as compilações próprias 6380. Para o terminal anterior, prefira recompilar os fontes no editor correspondente. Não foi verificada a execução cruzada do EX5 6410 no 6380. Nenhum arquivo instalado foi substituído. [Backup 1.09.2](backup-1.09.2.zip) com SHA-256 3382C6AE98DE663B05E4FAC6E365D060C1BB1CA649474B5507702E564BFF2A74.
+
+| Verificação final | Clear 6410 | BTG 6380 |
+| --- | --- | --- |
+| [Intensidade e revisão](tests/AbsorptionScoreTestes.mq5) | 33/33 | 33/33 |
+| [Defesas, integração, cargas, interface e buffers](tests/DefenseZonesTestes.mq5) | 84/84 | 84/84 |
+| Linhas idênticas à base 1.09.2 da Clear | 64/64 | 64/64 |
+| Leituras externas incluídas na suíte, três aberturas × 31 | 93/93 | 93/93 |
+
+As 64 linhas incluem 12 formações, 48 horizontes e 4 somas com contagens de bloqueios e revisões. O comparador removeu o prefixo do diário e preservou a ordem. Zero perdas na sequência e nenhuma diferença inexplicada nos campos comparados. No ensaio completo com CFonteAbsTeste, 33 negócios produziram uma formação. O 34º permaneceu provisório, depois rompeu a região estabilizado. Uma inclusão tardia na formação invalidou a qualidade e conservou a intensidade e o toque. As verificações de saturação forçaram 500 regiões abertas, uma recusa e reutilização segura de um lugar invalidado. Mil associações sobrepostas na mesma faixa contabilizaram um episódio e um volume. A suíte utiliza os adaptadores determinísticos das Etapas 06, 06.1 e 06.2 e inclui o indicador em modo de teste para exercitar funções reais da interface.
+
+**Interface.** Testes geométricos em memória para 96, 120 e 144 DPI e fontes de 9 a 12 pt. Execuções finais em gráfico sintético a 120 DPI. Também houve execuções intermediárias a 96 DPI. Sete capturas geradas sob demanda no laboratório Clear por um adaptador com CAPTURA07. [Resumo](tests/telas-etapa07/Score07-0.png), [Score](tests/telas-etapa07/Score07-1.png), [Eventos](tests/telas-etapa07/Score07-2.png), [Regiões](tests/telas-etapa07/Score07-3.png), [Horizontes](tests/telas-etapa07/Score07-4.png), [Estatísticas](tests/telas-etapa07/Score07-5.png) e [Diagnóstico](tests/telas-etapa07/Score07-6.png). Os dados injetados no painel e as barras do gráfico fictício são conjuntos independentes. As marcas de 5780,5 ficam fora da escala dessas barras. O ensaio de objetos verificou contagem e limpeza. A inspeção das faixas sobre candles em preços visíveis segue pendente. O primeiro ensaio exibiu um rótulo cortado. A captura final mostra “Muito alta” integralmente.
+
+**Buffers.** Em OF062.GRADE, iCustom obteve handles válidos, BarsCalculated indicou 240/48/240 barras em M1/M5/M1 e CopyBuffer leu três posições e uma parcial correspondente por índice. Sem candidatos no handle externo, a posição anterior era EMPTY_VALUE. Com os dois lados presentes, a projeção foi verificada em memória, incluindo o candle anterior intacto. O [diário](tests/verificacao-etapa07.log) registra o inventário, a linha de base, as ocorrências intermediárias de compilação corrigidas, as asserções, os hashes e os resultados finais.
+
+### Desempenho e limites
+
+Valores em ms. P50/P95/P99 são tetos do histograma. Totais incluem geração sintética. As rajadas têm 64 negócios por ms em lotes de até 512. As cargas usam o adaptador de lotes publicados e consomem a camada adicional em memória, sem custo da consulta ao feed. O ensaio de 1.100 episódios mede sequências fechadas com reentregas. A sessão avança 43.200 segundos com 10.800 negócios, inatividade, três segmentos, 12 RESETs e seis janelas. O teste visual mede interações forçadas com redesenho e contagem síncrona de objetos. Não é o ciclo normal do timer. Cada linha é uma rodada local.
+
+| Ambiente e carga | Total | Média | P50 ≤ | P95 ≤ | P99 ≤ | Pico | Máx. regiões / objetos |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Clear 1.09.2 100 mil | 237,126 | 1,1962 | 2,000 | 2,540 | 2,540 | 2,540 | — |
+| Clear 1.09.2 500 mil | 1.385,701 | 1,4053 | 2,000 | 2,000 | 2,000 | 2,248 | — |
+| Clear 1.09.2 1 milhão | 2.874,547 | 1,4579 | 2,000 | 2,000 | 5,000 | 5,360 | — |
+| Clear 1.10 100 mil | 162,118 | 0,8179 | 1,000 | 1,766 | 1,766 | 1,766 | 1 / 0 |
+| Clear 1.10 500 mil | 986,057 | 1,0004 | 1,998 | 1,998 | 1,998 | 1,998 | 1 / 0 |
+| Clear 1.10 1 milhão | 2.032,887 | 1,0315 | 1,846 | 1,846 | 1,846 | 1,846 | 1 / 0 |
+| Clear 1.10 1.100 episódios | 151,196 | 0,1374 | 0,250 | 0,250 | 0,250 | 0,718 | 366 / 0 |
+| Clear 1.10 12 h simuladas | 295,180 | 0,0068 | 0,068 | 0,068 | 0,068 | 0,068 | 0 / 0 |
+| Clear 1.10 35 interações | 261,301 | 7,4656 | 10,000 | 18,181 | 18,181 | 18,181 | 101 / 526 |
+| BTG 1.10 100 mil | 154,988 | 0,7820 | 1,000 | 1,180 | 1,180 | 1,180 | 1 / 0 |
+| BTG 1.10 500 mil | 966,395 | 0,9804 | 1,914 | 1,914 | 1,914 | 1,914 | 1 / 0 |
+| BTG 1.10 1 milhão | 1.974,358 | 1,0017 | 2,000 | 2,000 | 2,000 | 2,038 | 1 / 0 |
+| BTG 1.10 1.100 episódios | 150,161 | 0,1365 | 0,250 | 0,250 | 0,250 | 0,355 | 366 / 0 |
+| BTG 1.10 12 h simuladas | 279,723 | 0,0065 | 0,100 | 0,100 | 0,100 | 0,205 | 0 / 0 |
+| BTG 1.10 35 interações | 275,866 | 7,8815 | 10,000 | 21,034 | 21,034 | 21,034 | 101 / 526 |
+
+Sem recusas nas cargas cronometradas. Na linha de base local, 1.100 episódios levaram 140,352 ms e 12 h simuladas 447,154 ms. A diferença entre execuções não demonstra ganho estável de velocidade. Os tetos P95 de lote nas rajadas ultrapassaram 1 ms. O teste de interação ultrapassou também 10 ms em P99. A referência real 1.09.2 de 22/12 foi ciclo médio 0,230 ms, P95 ≤ 1, P99 ≤ 5 e pico 32,099 ms. A 1.10 mede ainda Score, associação, atualização, invalidação, estatísticas e desenho regional. Conta ciclos acima de 50 e 500 ms com mensagens limitadas por gravidade a uma por 30 s. As metas reais de P95 ≤ 1 ms e P99 ≤ 10 ms continuam sem verificação.
+
+A estimativa em memória do motor com a camada passou de 26.989.144 para 27.589.992 bytes. A fotografia de estatísticas com 500 retidos elevou a parcela adicional para 2.712.848 bytes enquanto a fila existia. Sua montagem levou 1,044 ms na Clear e 1,145 ms no BTG. Usando 17.280.256 bytes de captura e 17.111 barras apenas para dimensionamento, 31 buffers × 8 bytes por barra resultam em cerca de 46,84 MiB combinados ou 48,85 MiB com a fila. A referência real anterior de 44,28 MiB depende do histórico. Essas contas não medem o processo completo, strings dinâmicas, gráficos ou caches do terminal.
+
+### Roteiro pendente e encerramento
+
+1. Usar uma subpasta separada em MQL5/Indicators. Para recompilação, manter junto ao indicador os dois novos includes e as cinco dependências da 1.09.2. Registrar build, demo ou real, contrato, vencimento, grade, sessão, parâmetros e horários. Manter gráficos distintos para 1.09.2 e 1.10 com o mesmo contrato. Comparar somente cobertura, geração e período comuns. A instância anterior pode exigir identificação manual pelo gráfico e início local.
+2. Depois do aquecimento, observar por ao menos 60 minutos. Conferir componentes, zero, N/D, perfis, H5/H10/H15/H30, qualidade e preservação da formação após revisões. Registrar casos reais de ambos os lados, relacionados, reforço, conflito, primeiro toque, suspensão, expiração e invalidação. Acompanhar o fechamento e a sessão seguinte se possível.
+3. Testar as sete telas, páginas incompletas, filtros, zoom, troca de timeframe, minimização, redimensionamento, uso simultâneo e remoção em DPI 96/120/144. Conferir limites gráficos e as datas das transições no relatório. Registrar picos, fila e memória sem alterar parâmetros durante a amostra principal. Avaliar RESET, desconexão e retomada em recortes separados.
+4. Repetir independentemente para WDO Clear, DOL Clear, WDO BTG e DOL BTG. Manter um handle externo durante formações reais e conferir iCustom, BarsCalculated e CopyBuffer pelo relatório da própria instância. Para repetir o ensaio sintético, usar os scripts em MQL5/Scripts e o indicador em MQL5/Indicators na raiz, em gráfico M1 isolado com histórico suficiente. A suíte gráfica cria objetos temporários e exige o indicador disponível.
+5. Nenhuma das quatro validações reais da 1.10 foi executada. Continuam abertas as ocorrências históricas de layout do Delta e CVD. A Etapa 08 — Order Book Engine aguarda autorização.
